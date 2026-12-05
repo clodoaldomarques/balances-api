@@ -13,6 +13,7 @@ cmd/main.go (composition root)
         │
         ├── internal/adapters/inbound/http/**  ──► ports.AccountsUseCase
         │                                      ──► ports.HealthChecker
+        ├── internal/adapters/inbound/mcp      ──► ports.AccountsUseCase
         │
         ├── internal/adapters/outbound/mysql   ──► ports.AccountRepository
         │                                      ──► ports.HealthChecker

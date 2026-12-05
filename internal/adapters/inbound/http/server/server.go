@@ -27,6 +27,15 @@ func New(accountsHandler *accounts.Handler, health ports.HealthChecker) *Server 
 	return s
 }
 
+// MCPPath is the endpoint where the MCP inbound adapter is mounted.
+const MCPPath = "/mcp"
+
+// Mount registers an extra inbound adapter on the same HTTP server. It must be
+// called before Start.
+func (s *Server) Mount(path string, h http.Handler) {
+	s.http.Any(path, echo.WrapHandler(h))
+}
+
 func (s *Server) Start(port int) error {
 	return s.http.Start(fmt.Sprintf(":%d", port))
 }
@@ -44,6 +53,7 @@ func (s *Server) routes(accountsHandler *accounts.Handler) {
 		LogRequestBody:  true,
 		LogResponseBody: false, // ligue só para debug
 		RedactFields:    []string{"password", "token", "credit_card"},
+		SkipPaths:       []string{MCPPath},
 	}))
 
 	// health check

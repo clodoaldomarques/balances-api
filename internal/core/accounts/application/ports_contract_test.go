@@ -20,6 +20,19 @@ var (
 )
 
 func TestServiceWithInMemoryPorts(t *testing.T) {
+	t.Run("retrieves account without emitting events", func(t *testing.T) {
+		repo := newInMemoryRepository()
+		repo.accounts[accountKey(23052013, "TN-12345678")] = buildAccount()
+		pub := newInMemoryPublisher()
+		uc := NewService(repo, pub)
+
+		account, err := uc.GetAccount(context.Background(), 23052013, "TN-12345678")
+
+		require.NoError(t, err)
+		assert.Equal(t, int64(23052013), account.AccountID)
+		assert.Empty(t, pub.events)
+	})
+
 	t.Run("creates account and emits event", func(t *testing.T) {
 		repo := newInMemoryRepository()
 		pub := newInMemoryPublisher()

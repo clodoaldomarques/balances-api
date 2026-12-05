@@ -78,6 +78,10 @@ type fakeUseCase struct {
 	createCalls int
 }
 
+func (f *fakeUseCase) GetAccount(ctx context.Context, accountID int64, orgID string) (domain.Account, error) {
+	return domain.Account{}, errors.New("not implemented by fake")
+}
+
 func (f *fakeUseCase) CreateNewAccount(ctx context.Context, a domain.Account) (domain.Account, error) {
 	f.createCalls++
 	if f.err != nil {

@@ -36,6 +36,21 @@ func (m *MockAccountsUseCase) EXPECT() *MockAccountsUseCaseMockRecorder {
 	return m.recorder
 }
 
+// GetAccount mocks base method.
+func (m *MockAccountsUseCase) GetAccount(arg0 context.Context, arg1 int64, arg2 string) (domain.Account, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAccount", arg0, arg1, arg2)
+	ret0, _ := ret[0].(domain.Account)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAccount indicates an expected call of GetAccount.
+func (mr *MockAccountsUseCaseMockRecorder) GetAccount(arg0, arg1, arg2 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccount", reflect.TypeOf((*MockAccountsUseCase)(nil).GetAccount), arg0, arg1, arg2)
+}
+
 // CreateNewAccount mocks base method.
 func (m *MockAccountsUseCase) CreateNewAccount(arg0 context.Context, arg1 domain.Account) (domain.Account, error) {
 	m.ctrl.T.Helper()

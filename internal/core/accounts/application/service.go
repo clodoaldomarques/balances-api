@@ -24,6 +24,19 @@ func NewService(r ports.AccountRepository, p ports.AccountEventPublisher) *Servi
 	}
 }
 
+func (s Service) GetAccount(ctx context.Context, accountID int64, orgID string) (domain.Account, error) {
+	span, ctx := tracer.NewSpanFromContext(ctx, "Service::GetAccount", map[string]any{"account_id": accountID})
+	defer span.End()
+
+	acc, err := s.rep.RetrieveAccountByID(ctx, accountID, orgID)
+	if err != nil {
+		span.SetError(err)
+		return domain.Account{}, err
+	}
+
+	return acc, nil
+}
+
 func (s Service) CreateNewAccount(ctx context.Context, a domain.Account) (domain.Account, error) {
 	span, ctx := tracer.NewSpanFromContext(ctx, "Service::CreateNewAccount", map[string]any{"account_id": a.AccountID})
 	defer span.End()

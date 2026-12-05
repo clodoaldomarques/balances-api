@@ -12,6 +12,7 @@ import (
 	"github.com/clodoaldomarques/balances-api/config"
 	"github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/accounts"
 	"github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/server"
+	mcpadapter "github.com/clodoaldomarques/balances-api/internal/adapters/inbound/mcp"
 	"github.com/clodoaldomarques/balances-api/internal/adapters/outbound/mysql"
 	snsadapter "github.com/clodoaldomarques/balances-api/internal/adapters/outbound/sns"
 	"github.com/clodoaldomarques/balances-api/internal/core/accounts/application"
@@ -50,6 +51,7 @@ func main() {
 
 	accountsHandler := accounts.New(useCase)
 	s := server.New(accountsHandler, healthCheckers{repository, publisher})
+	s.Mount(server.MCPPath, mcpadapter.HTTPHandler(mcpadapter.New(useCase)))
 
 	go func() {
 		if err := s.Start(c.AppPort); err != http.ErrServerClosed {

@@ -89,6 +89,12 @@ Its responsibilities include:
 - Integration with AWS-compatible services
 - Database migration management
 
+## MCP Access (read-only pilot)
+
+The service also exposes an **MCP server** at `POST /mcp`, so AI clients can query accounts through the `get_account` tool. It is an inbound adapter over `ports.AccountsUseCase`, and for now it is read-only and unauthenticated — intended for local experimentation.
+
+See [`docs/mcp.md`](docs/mcp.md) for the tool contract, testing instructions and the security checklist required before exposing writes. With the Compose stack up, `make mcp-smoke` runs a full `initialize` → `tools/list` → `tools/call` session against the seeded account.
+
 ## Event-Driven Architecture
 
 One of the main characteristics of the project is the integration between synchronous HTTP operations and asynchronous messaging.

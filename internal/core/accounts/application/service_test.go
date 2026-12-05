@@ -390,6 +390,36 @@ func buildEntry(amount decimal.Decimal) domain.Entry {
 	}
 }
 
+func TestService_GetAccount(t *testing.T) {
+	t.Run("when account exists", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		want := buildAccount()
+		rep := ports.NewMockAccountRepository(ctrl)
+		rep.EXPECT().RetrieveAccountByID(gomock.Any(), int64(23052013), "TN-12345678").Return(want, nil).Times(1)
+		pub := ports.NewMockAccountEventPublisher(ctrl)
+
+		got, err := NewService(rep, pub).GetAccount(context.Background(), 23052013, "TN-12345678")
+
+		assert.NoError(t, err)
+		assert.Equal(t, want, got)
+	})
+
+	t.Run("when repository fails", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		rep := ports.NewMockAccountRepository(ctrl)
+		rep.EXPECT().RetrieveAccountByID(gomock.Any(), int64(23052013), "TN-12345678").Return(domain.Account{}, errors.New("repository unavailable")).Times(1)
+		pub := ports.NewMockAccountEventPublisher(ctrl)
+
+		_, err := NewService(rep, pub).GetAccount(context.Background(), 23052013, "TN-12345678")
+
+		assert.EqualError(t, err, "repository unavailable")
+	})
+}
+
 func buildAccount() domain.Account {
 	return domain.Account{
 		AccountID: int64(23052013),
