@@ -1,0 +1,14 @@
+.git
+.gitignore
+*.md
+docker-compose*.yml
+.env
+.vscode
+.idea
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+cover.out
+tmp/
+bin/
+dist/

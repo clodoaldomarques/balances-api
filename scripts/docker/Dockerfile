@@ -16,6 +16,6 @@ RUN apk add --no-cache ca-certificates tzdata
 
 COPY --from=build /balances-api /balances-api
 
-EXPOSE 5000
+EXPOSE 5002
 
 ENTRYPOINT [ "/balances-api" ]

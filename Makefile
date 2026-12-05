@@ -2,8 +2,24 @@ api = balances-api
 worker = balances-worker
 repository = clodoaldomarques
 
+docker-up:
+	docker compose up -d --build
+
+docker-down:
+	docker compose down -v
+
+docker-logs:
+	docker compose logs -f $(service)
+
+up: docker-up
+
+down: docker-down
+
+logs:
+	docker compose logs $(service)
+
 run:
-	go run cmd/main.go
+	@set -a; [ -f .env ] && . ./.env; set +a; go run cmd/main.go
 
 build:
 	docker build -t $(repository)/$(api):$(version) -f scripts/docker/Dockerfile .
@@ -16,7 +32,7 @@ push:
 version:
 	docker images | grep $(api)
 
-publish: build push	
+publish: build push
 
 apply:
 	${MAKE} terraform
@@ -42,3 +58,8 @@ test:
 
 arch-check:
 	@bash scripts/check-architecture.sh
+
+mcp-smoke:
+	@bash scripts/mcp-smoke-test.sh
+
+.PHONY: docker-up docker-down docker-logs up down logs run build push version publish apply destroy restart terraform test arch-check mcp-smoke
