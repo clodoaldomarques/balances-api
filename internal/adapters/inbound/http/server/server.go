@@ -7,6 +7,7 @@ import (
 
 	"github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/accounts"
 	"github.com/clodoaldomarques/balances-api/internal/core/accounts/ports"
+	"github.com/clodoaldomarques/core-sdk/pkg/auth"
 	"github.com/clodoaldomarques/core-sdk/pkg/zap/logger"
 
 	"github.com/go-playground/validator"
@@ -54,6 +55,13 @@ func (s *Server) routes(accountsHandler *accounts.Handler) {
 		LogResponseBody: false, // ligue só para debug
 		RedactFields:    []string{"password", "token", "credit_card"},
 		SkipPaths:       []string{MCPPath},
+	}))
+
+	// auth interceptor: exige o tenant injetado pelo gateway e impede acesso
+	// cruzado entre tenants (ex.: orgID do path diferente do x-tenant).
+	s.http.Use(auth.InterceptorWithConfig(auth.InterceptorConfig{
+		TenantParam: "orgID",
+		SkipPaths:   []string{"/", MCPPath},
 	}))
 
 	// health check

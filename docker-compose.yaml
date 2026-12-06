@@ -75,6 +75,10 @@ services:
     build:
       context: .
       dockerfile: scripts/docker/Dockerfile
+      # O go.mod usa um replace local para ../core-sdk; o contexto nomeado
+      # entrega esse módulo ao build sem depender de publicação no proxy.
+      additional_contexts:
+        core-sdk: ../core-sdk
     image: clodoaldomarques/balances-api:local
     container_name: balances-api
     restart: unless-stopped
@@ -96,7 +100,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "otel-collector:4317"
       OTEL_SERVICE_NAME: "balances-api"
     ports:
-      - "5002:5002"
+      # Só localhost: o tráfego normal passa pelo Kong em :8000.
+      - "127.0.0.1:5002:5002"
     depends_on:
       mysql:
         condition: service_healthy
@@ -110,6 +115,36 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+      start_period: 20s
+
+  # ==================== GATEWAY ====================
+  kong:
+    image: kong:3.7
+    container_name: kong
+    restart: unless-stopped
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_LOG_LEVEL: notice
+    ports:
+      - "8000:8000"              # tráfego dos clientes (passe por aqui)
+      - "127.0.0.1:8001:8001"    # Admin API só local
+    volumes:
+      - ./scripts/kong/kong.yml:/kong/kong.yml:ro
+    depends_on:
+      balances-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
       start_period: 20s
 
 # ==================== VOLUMES ====================

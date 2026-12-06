@@ -1,0 +1,59 @@
+# Kong DB-less (declarativo) para desenvolvimento local.
+#
+# Fluxo:
+#   cliente --(JWT)--> Kong :8000 --> balances-api :5002
+#
+# O Kong valida o JWT, remove headers de identidade enviados pelo cliente e
+# injeta o x-tenant confiável a partir do consumidor autenticado.
+_format_version: "3.0"
+
+consumers:
+  - username: demo-tenant
+    custom_id: TN-12345678
+    jwt_secrets:
+      - key: demo-key
+        secret: super-secret-demo
+        algorithm: HS256
+
+services:
+  - name: balances-api
+    url: http://balances-api:5002
+    routes:
+      - name: accounts
+        paths:
+          - /accounts
+        strip_path: false
+    plugins:
+      # Gera/propaga o correlation id usado pelos serviços.
+      - name: correlation-id
+        config:
+          header_name: x-cid
+          generator: uuid
+          echo_downstream: true
+
+      # Valida a assinatura e a expiração do JWT.
+      - name: jwt
+        config:
+          key_claim_name: iss
+          claims_to_verify:
+            - exp
+
+      # Remove qualquer identidade vinda do cliente e reinjeta a confiável.
+      # X-Consumer-Custom-ID é adicionado pelo Kong ao autenticar o consumidor.
+      - name: request-transformer
+        config:
+          remove:
+            headers:
+              - x-tenant
+              - x-caller
+              - x-version
+          add:
+            headers:
+              # Header com hífen exige colchetes; `$(headers.x-consumer-custom-id)`
+              # é interpretado como aritmética e derruba o plugin.
+              - "x-tenant:$(headers['x-consumer-custom-id'])"
+
+      - name: rate-limiting
+        config:
+          minute: 120
+          policy: local

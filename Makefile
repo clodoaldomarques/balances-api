@@ -22,7 +22,8 @@ run:
 	@set -a; [ -f .env ] && . ./.env; set +a; go run cmd/main.go
 
 build:
-	docker build -t $(repository)/$(api):$(version) -f scripts/docker/Dockerfile .
+	docker build -t $(repository)/$(api):$(version) -f scripts/docker/Dockerfile \
+		--build-context core-sdk=../core-sdk .
 	docker tag $(repository)/$(api):$(version) $(repository)/$(api):latest
 
 push:

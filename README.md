@@ -311,20 +311,26 @@ cp .env.example .env
 make up
 ```
 
-This starts MySQL, LocalStack (SNS + SQS), the OpenTelemetry collector, Zipkin and the API:
+This starts MySQL, LocalStack (SNS + SQS), the OpenTelemetry collector, Zipkin, Kong and the API:
 
 | Service | URL |
 |---|---|
-| Balances API | http://localhost:5002 |
-| MCP (Streamable HTTP) | http://localhost:5002/mcp |
+| Kong (entry point) | http://localhost:8000 |
+| Kong Admin API | http://127.0.0.1:8001 |
+| Balances API (direto, debug) | http://127.0.0.1:5002 |
+| MCP (Streamable HTTP, direto) | http://127.0.0.1:5002/mcp |
 | MySQL | localhost:3306 |
 | LocalStack | http://localhost:4566 |
 | Zipkin | http://localhost:9411 |
 | OTLP gRPC | localhost:4317 |
 
+Business endpoints are behind Kong, which validates a JWT and injects the trusted `x-tenant` header. The API also enforces that header (defense in depth) and rejects cross-tenant access. See [`scripts/kong/README.md`](scripts/kong/README.md) for the demo token and `curl` examples; calling `http://127.0.0.1:5002` directly requires the `x-tenant` header.
+
 The MySQL init script (`scripts/sql/init.sql`) creates the schema and seeds account `1` / org `org-1`, which can be used to exercise the MCP `get_account` tool. LocalStack resources are created by `scripts/docker/localstack/init.sh` through the `ready.d` hook, so Docker mode does not need Terraform.
 
 Use `make down` to stop everything and delete the LocalStack/MySQL volumes. `make run` runs the application on the host against the services exposed on `localhost`.
+
+> `go.mod` uses `replace github.com/clodoaldomarques/core-sdk => ../core-sdk` while the new `pkg/auth` package is not published. Both `make run` and the Docker build (via `additional_contexts`/`--build-context`) expect the sibling `core-sdk` checkout. Publish a new `core-sdk` tag and remove the `replace` before using this repository standalone.
 
 ## Kubernetes Environment
 

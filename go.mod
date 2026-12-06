@@ -2,6 +2,11 @@ module github.com/clodoaldomarques/balances-api
 
 go 1.26.1
 
+// Desenvolvimento local: consome o core-sdk do workspace em vez da versão
+// publicada. Remova esta linha (e publique uma nova tag do core-sdk) quando o
+// pacote pkg/auth estiver disponível no proxy.
+replace github.com/clodoaldomarques/core-sdk => ../core-sdk
+
 require (
 	github.com/clodoaldomarques/core-sdk v0.8.7
 	github.com/go-playground/validator v9.31.0+incompatible

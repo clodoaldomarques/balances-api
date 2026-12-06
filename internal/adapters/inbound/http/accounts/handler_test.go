@@ -50,6 +50,7 @@ func TestCreateNewAccountUsesInjectedUseCase(t *testing.T) {
 
 			req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(validAccountBody))
 			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+			req.Header.Set("x-tenant", "TN-12345678")
 			rec := httptest.NewRecorder()
 
 			s.ServeHTTP(rec, req)
@@ -59,6 +60,48 @@ func TestCreateNewAccountUsesInjectedUseCase(t *testing.T) {
 			assert.JSONEq(t, tt.wantBody, rec.Body.String())
 		})
 	}
+}
+
+func TestCreateNewAccountRequiresTenant(t *testing.T) {
+	uc := &fakeUseCase{}
+	s := server.New(accounts.New(uc), &fakeHealthChecker{})
+
+	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(validAccountBody))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+
+	s.ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+	assert.Equal(t, 0, uc.createCalls)
+}
+
+func TestUpdateAccountLimitsRejectsCrossTenant(t *testing.T) {
+	s := server.New(accounts.New(&fakeUseCase{}), &fakeHealthChecker{})
+
+	req := httptest.NewRequest(http.MethodPut, "/accounts/TN-OTHER/1/limits", strings.NewReader(`{"limits":{}}`))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.Header.Set("x-tenant", "TN-12345678")
+	rec := httptest.NewRecorder()
+
+	s.ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+func TestCreateNewAccountRejectsBodyTenantMismatch(t *testing.T) {
+	uc := &fakeUseCase{}
+	s := server.New(accounts.New(uc), &fakeHealthChecker{})
+
+	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(validAccountBody))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.Header.Set("x-tenant", "TN-OTHER")
+	rec := httptest.NewRecorder()
+
+	s.ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+	assert.Equal(t, 0, uc.createCalls)
 }
 
 func TestHealthCheckConsumesInjectedChecker(t *testing.T) {
