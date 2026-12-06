@@ -33,10 +33,6 @@ func (h Handler) CreateNewAccount(c echo.Context) error {
 		return httpadapter.WriteBadRequest(c, "ERR0002", err)
 	}
 
-	if err := httpadapter.RequireRequestTenant(c, a.OrgID); err != nil {
-		return err
-	}
-
 	newAcc, err := h.uc.CreateNewAccount(ctx, a.ToEntity())
 	if err != nil {
 		return httpadapter.WriteBadRequest(c, "ERR0003", err)
@@ -109,10 +105,6 @@ func (h Handler) ProcessEntry(c echo.Context) error {
 
 	if err := c.Validate(e); err != nil {
 		return httpadapter.WriteBadRequest(c, "ERR0002", err)
-	}
-
-	if err := httpadapter.RequireRequestTenant(c, e.OrgID); err != nil {
-		return err
 	}
 
 	acc, err := h.uc.ProcessEntry(ctx, e.ToEntity())

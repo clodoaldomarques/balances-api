@@ -58,10 +58,12 @@ func (s *Server) routes(accountsHandler *accounts.Handler) {
 	}))
 
 	// auth interceptor: exige o tenant injetado pelo gateway e impede acesso
-	// cruzado entre tenants (ex.: orgID do path diferente do x-tenant).
+	// cruzado entre tenants (orgID do path ou org_id do body diferente do
+	// x-tenant).
 	s.http.Use(auth.InterceptorWithConfig(auth.InterceptorConfig{
-		TenantParam: "orgID",
-		SkipPaths:   []string{"/", MCPPath},
+		TenantParam:     "orgID",
+		TenantBodyField: "org_id",
+		SkipPaths:       []string{"/", MCPPath},
 	}))
 
 	// health check
