@@ -61,7 +61,6 @@ func (s *Server) routes(accountsHandler *accounts.Handler) {
 	// cruzado entre tenants (orgID do path ou org_id do body diferente do
 	// x-tenant).
 	s.http.Use(auth.InterceptorWithConfig(auth.InterceptorConfig{
-		TenantParam:     "orgID",
 		TenantBodyField: "org_id",
 		SkipPaths:       []string{"/", MCPPath},
 	}))
@@ -70,10 +69,10 @@ func (s *Server) routes(accountsHandler *accounts.Handler) {
 	s.http.GET("/", s.HealthCheck)
 
 	// Accounts handler
-	s.http.POST("/accounts", accountsHandler.CreateNewAccount)
-	s.http.PUT("/accounts/:orgID/:accountID/limits", accountsHandler.UpdateAccountLimits)
-	s.http.PUT("/accounts/:orgID/:accountID/status", accountsHandler.UpdateAccountStatus)
-	s.http.POST("/accounts/entries", accountsHandler.ProcessEntry)
+	s.http.POST("/v1/balances/accounts", accountsHandler.CreateNewAccount)
+	s.http.PUT("/v1/balances/accounts/:accountID/limits", accountsHandler.UpdateAccountLimits)
+	s.http.PUT("/v1/balances/accounts/:accountID/status", accountsHandler.UpdateAccountStatus)
+	s.http.POST("/v1/balances/accounts/entries", accountsHandler.ProcessEntry)
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {

@@ -14,7 +14,7 @@ func TestServerRequiresTenant(t *testing.T) {
 	s := New(accounts.New(nil), nil)
 
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(`{}`))
+	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(`{}`))
 	s.ServeHTTP(rec, req)
 
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
@@ -24,22 +24,22 @@ func TestServerRejectsBodyTenantMismatch(t *testing.T) {
 	s := New(accounts.New(nil), nil)
 
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/accounts/entries", strings.NewReader(`{"org_id":"TN-2"}`))
+	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts/entries", strings.NewReader(`{"org_id":"TN-2"}`))
 	req.Header.Set("x-tenant", "TN-1")
 	s.ServeHTTP(rec, req)
 
 	assert.Equal(t, http.StatusForbidden, rec.Code)
 }
 
-func TestServerRejectsPathTenantMismatch(t *testing.T) {
+func TestServerUnversionedRoutesAreGone(t *testing.T) {
 	s := New(accounts.New(nil), nil)
 
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPut, "/accounts/TN-2/ACC-1/limits", strings.NewReader(`{}`))
+	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(`{}`))
 	req.Header.Set("x-tenant", "TN-1")
 	s.ServeHTTP(rec, req)
 
-	assert.Equal(t, http.StatusForbidden, rec.Code)
+	assert.Equal(t, http.StatusNotFound, rec.Code)
 }
 
 func TestServerHealthSkipsAuth(t *testing.T) {

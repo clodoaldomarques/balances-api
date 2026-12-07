@@ -48,7 +48,7 @@ func TestCreateNewAccountUsesInjectedUseCase(t *testing.T) {
 			uc := &fakeUseCase{err: tt.useCaseErr}
 			s := server.New(accounts.New(uc), &fakeHealthChecker{})
 
-			req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(validAccountBody))
+			req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(validAccountBody))
 			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 			req.Header.Set("x-tenant", "TN-12345678")
 			rec := httptest.NewRecorder()
@@ -66,7 +66,7 @@ func TestCreateNewAccountRequiresTenant(t *testing.T) {
 	uc := &fakeUseCase{}
 	s := server.New(accounts.New(uc), &fakeHealthChecker{})
 
-	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(validAccountBody))
+	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(validAccountBody))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 
@@ -76,24 +76,25 @@ func TestCreateNewAccountRequiresTenant(t *testing.T) {
 	assert.Equal(t, 0, uc.createCalls)
 }
 
-func TestUpdateAccountLimitsRejectsCrossTenant(t *testing.T) {
-	s := server.New(accounts.New(&fakeUseCase{}), &fakeHealthChecker{})
+func TestUpdateAccountLimitsUsesTenantFromHeader(t *testing.T) {
+	uc := &fakeUseCase{}
+	s := server.New(accounts.New(uc), &fakeHealthChecker{})
 
-	req := httptest.NewRequest(http.MethodPut, "/accounts/TN-OTHER/1/limits", strings.NewReader(`{"limits":{}}`))
+	req := httptest.NewRequest(http.MethodPut, "/v1/balances/accounts/1/limits", strings.NewReader(`{"limits":{"max_limit":150}}`))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	req.Header.Set("x-tenant", "TN-12345678")
 	rec := httptest.NewRecorder()
 
 	s.ServeHTTP(rec, req)
 
-	assert.Equal(t, http.StatusForbidden, rec.Code)
+	assert.Equal(t, "TN-12345678", uc.limitsOrgID)
 }
 
 func TestCreateNewAccountRejectsBodyTenantMismatch(t *testing.T) {
 	uc := &fakeUseCase{}
 	s := server.New(accounts.New(uc), &fakeHealthChecker{})
 
-	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(validAccountBody))
+	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(validAccountBody))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	req.Header.Set("x-tenant", "TN-OTHER")
 	rec := httptest.NewRecorder()
@@ -119,6 +120,7 @@ func TestHealthCheckConsumesInjectedChecker(t *testing.T) {
 type fakeUseCase struct {
 	err         error
 	createCalls int
+	limitsOrgID string
 }
 
 func (f *fakeUseCase) GetAccount(ctx context.Context, accountID int64, orgID string) (domain.Account, error) {
@@ -139,6 +141,7 @@ func (f *fakeUseCase) CreateNewAccount(ctx context.Context, a domain.Account) (d
 }
 
 func (f *fakeUseCase) UpdateAccountLimits(ctx context.Context, accountID int64, orgID string, limits map[string]decimal.Decimal) (domain.Account, error) {
+	f.limitsOrgID = orgID
 	return domain.Account{}, errors.New("not implemented by fake")
 }
 

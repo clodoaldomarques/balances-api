@@ -28,25 +28,25 @@ chave HS256 `demo-key` / `super-secret-demo`.
 
 ```bash
 # 1) sem token -> 401 do gateway
-curl -i -X POST http://localhost:8000/accounts \
+curl -i -X POST http://localhost:8000/v1/balances/accounts \
   -H 'Content-Type: application/json' \
   -d '{"account_id":1,"org_id":"TN-12345678","limits":{"max_limit":100,"total_limit":100,"overdraft_limit":10},"balances":{"available":100,"savings":0,"blocked":0}}'
 
 # 2) com token -> passa pelo gateway
-curl -i -X POST http://localhost:8000/accounts \
+curl -i -X POST http://localhost:8000/v1/balances/accounts \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"account_id":1,"org_id":"TN-12345678","limits":{"max_limit":100,"total_limit":100,"overdraft_limit":10},"balances":{"available":100,"savings":0,"blocked":0}}'
 
 # 3) tentando forjar o tenant: o Kong remove o header do cliente e injeta o do token
-curl -i -X POST http://localhost:8000/accounts \
+curl -i -X POST http://localhost:8000/v1/balances/accounts \
   -H "Authorization: Bearer $TOKEN" \
   -H 'x-tenant: TN-ATACANTE' \
   -H 'Content-Type: application/json' \
   -d '{"account_id":1,"org_id":"TN-12345678","limits":{"max_limit":100,"total_limit":100,"overdraft_limit":10},"balances":{"available":100,"savings":0,"blocked":0}}'
 
 # 4) defesa em profundidade: chamada direta ao serviço sem tenant -> 401
-curl -i -X POST http://127.0.0.1:5002/accounts \
+curl -i -X POST http://127.0.0.1:5002/v1/balances/accounts \
   -H 'Content-Type: application/json' \
   -d '{"account_id":1,"org_id":"TN-12345678","limits":{"max_limit":100,"total_limit":100,"overdraft_limit":10},"balances":{"available":100,"savings":0,"blocked":0}}'
 ```

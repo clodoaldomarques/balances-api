@@ -12,6 +12,8 @@
 
 > **Nota de migração (spec 005)**: os caminhos `internal/domain/accounts/**` e `internal/infra/**` abaixo são históricos (commit `16ba535`). Após a spec 005, o código equivalente está em `internal/core/accounts/**` e `internal/adapters/**`; as regras e os contratos descritos aqui permanecem os mesmos. Veja o índice em [`README.md`](../README.md) e a convenção em [`../constitution.md`](../constitution.md).
 
+> **Nota de versionamento (2026-12-07)**: as rotas de contas passaram para `/v1/balances/accounts...` e o `orgID` saiu do path; o tenant é lido exclusivamente do header confiável `x-tenant`, injetado pelo gateway. Os exemplos e requisitos abaixo refletem esse contrato.
+
 > **Escopo**: documenta o contrato HTTP **atual**, inclusive rotas, códigos de status, códigos de erro e mensagens. Não há collection Postman versionada neste repo; a verificação usa as rotas implementadas e os testes existentes. Nenhuma mudança de comportamento é autorizada — a spec 005 congela este contrato.
 
 ## Contexto e Motivação
@@ -28,11 +30,11 @@ Como Sistema de Contas, quero enviar os saldos e limites iniciais, para que uma 
 
 **Por que esta prioridade**: é a porta de entrada para todo o ciclo de vida da conta e a origem do evento `create_account`.
 
-**Teste independente**: `POST /accounts` com payload válido contra LocalStack/MySQL, verificando `201` e o corpo com `status: "active"` e `version: 1`.
+**Teste independente**: `POST /v1/balances/accounts` com payload válido contra LocalStack/MySQL, verificando `201` e o corpo com `status: "active"` e `version: 1`.
 
 **Cenários de aceitação**:
 
-1. **Dado** `POST /accounts`, **Quando** o corpo contém `account_id`, `org_id`, `limits` e `balances` válidos, **Então** o handler responde `201` com `PostAccountResponse`.
+1. **Dado** `POST /v1/balances/accounts`, **Quando** o corpo contém `account_id`, `org_id`, `limits` e `balances` válidos, **Então** o handler responde `201` com `PostAccountResponse`.
 2. **Dado** `PostAccountRequest.ToEntity()`, **Quando** convertido, **Então** preenche `CreatedAt`/`UpdatedAt` com `time.Now()`, `Status = Active` e `Version = 1`.
 3. **Dado** um corpo inválido para bind, **Quando** o handler processa, **Então** responde `400` com `code: "ERR0001"`.
 4. **Dado** um corpo que falha nas validações de domínio do DTO, **Quando** processado, **Então** responde `400` com `code: "ERR0002"`.
@@ -42,15 +44,15 @@ Como Sistema de Contas, quero enviar os saldos e limites iniciais, para que uma 
 
 ### US2 — Atualizar os limites de uma conta (Prioridade: P1)
 
-Como Sistema de Contas, quero alterar limites informando `orgID` e `accountID`, para que novas regras de saldo passem a valer.
+Como Sistema de Contas, quero alterar limites informando `accountID`, com o tenant vindo do `x-tenant`, para que novas regras de saldo passem a valer.
 
 **Por que esta prioridade**: a rota é usada para ajustar `max_limit`, `total_limit` e `overdraft_limit` sem recriar a conta.
 
-**Teste independente**: `PUT /accounts/TN-12345678/23052013/limits` com `{"limits":{"max_limit":150}}`, verificando `200` e versão incrementada.
+**Teste independente**: `PUT /v1/balances/accounts/23052013/limits` com `{"limits":{"max_limit":150}}`, verificando `200` e versão incrementada.
 
 **Cenários de aceitação**:
 
-1. **Dado** `PUT /accounts/:orgID/:accountID/limits`, **Quando** `accountID` não é inteiro `int64`, **Então** responde `400` com `ERR0001`.
+1. **Dado** `PUT /v1/balances/accounts/:accountID/limits`, **Quando** `accountID` não é inteiro `int64`, **Então** responde `400` com `ERR0001`.
 2. **Dados** parâmetros válidos e corpo com `limits` não vazio, **Quando** a regra de domínio aceita, **Então** responde `200` com `PutAccountResponse`.
 3. **Dado** um limite desconhecido ou negativo, **Quando** validado, **Então** responde `400` com `ERR0002` e mensagem `invalid limit: <chave>` ou `limit <chave> can not less then zero`.
 4. **Dada** uma falha de regra ou persistência, **Quando** `UpdateAccountLimits` retorna erro, **Então** responde `400` com `ERR0003`.
@@ -63,7 +65,7 @@ Como Sistema de Contas, quero habilitar/desabilitar operações via status, para
 
 **Por que esta prioridade**: o status participa diretamente das regras `creditFun`/`debitFun` da spec 001.
 
-**Teste independente**: `PUT /accounts/:orgID/:accountID/status` com `{"status":"only_credit"}`, verificando `200` e `status: "only_credit"` na resposta.
+**Teste independente**: `PUT /v1/balances/accounts/:accountID/status` com `{"status":"only_credit"}`, verificando `200` e `status: "only_credit"` na resposta.
 
 **Cenários de aceitação**:
 
@@ -80,11 +82,11 @@ Como Sistema de Pagamentos, quero enviar um `Entry` com seus impactos, para que 
 
 **Por que esta prioridade**: é a operação financeira da API e a origem do evento `process_entry`.
 
-**Teste independente**: `POST /accounts/entries` com um impacto de débito válido, verificando `200`, saldo atualizado e evento publicado.
+**Teste independente**: `POST /v1/balances/accounts/entries` com um impacto de débito válido, verificando `200`, saldo atualizado e evento publicado.
 
 **Cenários de aceitação**:
 
-1. **Dado** `POST /accounts/entries`, **Quando** `tracking_id`, `account_id`, `org_id` e `impacts` estão presentes, **Então** o DTO `PostEntryRequest` é convertido por `ToEntity()` com `CreatedAt = time.Now()`.
+1. **Dado** `POST /v1/balances/accounts/entries`, **Quando** `tracking_id`, `account_id`, `org_id` e `impacts` estão presentes, **Então** o DTO `PostEntryRequest` é convertido por `ToEntity()` com `CreatedAt = time.Now()`.
 2. **Dado** cada `PostImpactRequest`, **Quando** validado, **Então** `balance` deve estar entre `available`, `savings`, `blocked`, `operation` entre `CREDIT`/`DEBIT` e `rules` entre as três regras `consider_*`.
 3. **Dada** uma regra inválida em `rules`, **Quando** validada, **Então** responde `400` com `ERR0002` e mensagem `invalid consider: <regra>`.
 4. **Dado** saldo insuficiente, **Quando** o domínio retorna `ErrInsuficientBalance`, **Então** responde `400` com `ERR0003` e a mensagem do erro de domínio.
@@ -127,23 +129,23 @@ Como orquestrador Kubernetes, quero uma rota leve de liveness, para consultar se
 
 ### Casos Limite
 
-- A ordem de registro das rotas em `routes()` é: middleware de log, `GET /`, `POST /accounts`, `PUT .../limits`, `PUT .../status`, `POST /accounts/entries`.
+- A ordem de registro das rotas em `routes()` é: middleware de log, `GET /`, `POST /v1/balances/accounts`, `PUT .../limits`, `PUT .../status`, `POST /v1/balances/accounts/entries`.
 - Valores monetários são transportados como `decimal.Decimal` (`shopspring/decimal`), serializados como texto decimal — nunca como float.
 - `PostImpactRequest.Amount` não possui validação de valor mínimo; valor negativo depende da regra de domínio.
 - `PostAccountRequest.Validate()` exige mapas `limits` e `balances` não vazios; `PutAccountLimitsRequest.Validate()` exige apenas `limits`.
 - `ErrorResponse` não expõe detalhes de stack; mensagens vêm de `err.Error()`.
 - Os handlers constroem `mysqldb.NewRepository` e `message.NewTopic` a cada requisição e os fecham com `defer` — comportamento atual que a spec 005 propõe mudar.
 - O nome dos campos de resposta usa `omitempty`; campos zero-value podem desaparecer do JSON.
-- A rota `/accounts/entries` é registrada depois de `/accounts/:orgID/:accountID/...`, mas usa path literal distinto; o comportamento atual deve ser preservado.
+- A rota `/v1/balances/accounts/entries` usa path literal distinto das rotas com `:accountID`; o comportamento atual deve ser preservado.
 
 ## Requisitos *(obrigatório)*
 
 ### Requisitos Funcionais
 
-- **FR-001**: O servidor DEVE registrar exatamente as rotas `GET /`, `POST /accounts`, `PUT /accounts/:orgID/:accountID/limits`, `PUT /accounts/:orgID/:accountID/status` e `POST /accounts/entries`.
-- **FR-002**: `POST /accounts` DEVE responder `201` em sucesso e devolver `PostAccountResponse`.
+- **FR-001**: O servidor DEVE registrar exatamente as rotas `GET /`, `POST /v1/balances/accounts`, `PUT /v1/balances/accounts/:accountID/limits`, `PUT /v1/balances/accounts/:accountID/status` e `POST /v1/balances/accounts/entries`.
+- **FR-002**: `POST /v1/balances/accounts` DEVE responder `201` em sucesso e devolver `PostAccountResponse`.
 - **FR-003**: `PUT .../limits` e `PUT .../status` DEVEM responder `200` em sucesso e devolver `PutAccountResponse`.
-- **FR-004**: `POST /accounts/entries` DEVE responder `200` em sucesso e devolver `PostAccountResponse`.
+- **FR-004**: `POST /v1/balances/accounts/entries` DEVE responder `200` em sucesso e devolver `PostAccountResponse`.
 - **FR-005**: `GET /` DEVE responder `200` com `{"data":"Server is up and running"}`.
 - **FR-006**: DTOs de requisição DEVEM implementar `Validate()` e ser validados pelo `CustomValidator` instalado no Echo.
 - **FR-007**: Chaves de limite, saldo, operação, status e regra DEVEM ser validadas contra as listas atuais de `types.go`.

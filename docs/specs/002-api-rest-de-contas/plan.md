@@ -61,10 +61,10 @@ docs/model/02 - C4 - Container.puml          # API, SNS, MySQL, consulta
 
 | Rota | DTO de entrada | Caso de uso | DTO de saída | Sucesso | Erro |
 |---|---|---|---|---|---|
-| `POST /accounts` | `PostAccountRequest` | `CreateNewAccount` | `PostAccountResponse` | 201 | 400 `ERR000x` |
-| `PUT /accounts/:orgID/:accountID/limits` | `PutAccountLimitsRequest` | `UpdateAccountLimits` | `PutAccountResponse` | 200 | 400 `ERR000x` |
-| `PUT /accounts/:orgID/:accountID/status` | `PutAccountStatusRequest` | `UpdateAccountStatus` | `PutAccountResponse` | 200 | 400 `ERR000x` |
-| `POST /accounts/entries` | `PostEntryRequest` | `ProcessEntry` | `PostAccountResponse` | 200 | 400 `ERR000x` |
+| `POST /v1/balances/accounts` | `PostAccountRequest` | `CreateNewAccount` | `PostAccountResponse` | 201 | 400 `ERR000x` |
+| `PUT /v1/balances/accounts/:accountID/limits` | `PutAccountLimitsRequest` | `UpdateAccountLimits` | `PutAccountResponse` | 200 | 400 `ERR000x` |
+| `PUT /v1/balances/accounts/:accountID/status` | `PutAccountStatusRequest` | `UpdateAccountStatus` | `PutAccountResponse` | 200 | 400 `ERR000x` |
+| `POST /v1/balances/accounts/entries` | `PostEntryRequest` | `ProcessEntry` | `PostAccountResponse` | 200 | 400 `ERR000x` |
 | `GET /` | — | — | `{"data":"Server is up and running"}` | 200 | — |
 
 ## Complexidade Conhecida

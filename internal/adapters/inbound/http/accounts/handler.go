@@ -8,6 +8,7 @@ import (
 	accounts "github.com/clodoaldomarques/balances-api/internal/core/accounts/domain"
 	"github.com/clodoaldomarques/balances-api/internal/core/accounts/ports"
 
+	"github.com/clodoaldomarques/core-sdk/pkg/auth"
 	"github.com/labstack/echo/v4"
 )
 
@@ -44,7 +45,7 @@ func (h Handler) CreateNewAccount(c echo.Context) error {
 func (h Handler) UpdateAccountLimits(c echo.Context) error {
 	ctx := c.Request().Context()
 
-	orgID := c.Param("orgID")
+	orgID := auth.GetTenant(c, auth.DefaultTenantHeader)
 
 	accID, err := strconv.ParseInt(c.Param("accountID"), 10, 64)
 	if err != nil {
@@ -71,7 +72,7 @@ func (h Handler) UpdateAccountLimits(c echo.Context) error {
 func (h Handler) UpdateAccountStatus(c echo.Context) error {
 	ctx := c.Request().Context()
 
-	orgID := c.Param("orgID")
+	orgID := auth.GetTenant(c, auth.DefaultTenantHeader)
 
 	accID, err := strconv.ParseInt(c.Param("accountID"), 10, 64)
 	if err != nil {
