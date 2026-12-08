@@ -5,11 +5,10 @@ metadata:
   labels:
     com.job.service: balances-app-service
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 5002
       targetPort: 5002
-      nodePort: 31002
   selector:
     com.job.service: balances-app
     tier: golang
