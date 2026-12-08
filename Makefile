@@ -35,13 +35,13 @@ version:
 
 publish: build push
 
+# Aplica somente os manifests. Os recursos AWS do lab são provisionados pelo
+# infra-local (`make provision`); o Terraform abaixo é referência para AWS real.
 apply:
-	${MAKE} terraform
 	kubectl apply -f scripts/k8s/
 
 destroy:
 	kubectl delete -f scripts/k8s/ --ignore-not-found
-	terraform -chdir=scripts/terraform/ destroy -auto-approve
 
 restart: destroy apply
 

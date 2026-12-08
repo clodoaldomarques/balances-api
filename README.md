@@ -205,9 +205,9 @@ The application can therefore be developed using a local environment that closel
 
 ## Infrastructure as Code
 
-The project uses Terraform to provision messaging infrastructure.
+The project keeps a Terraform reference for its messaging infrastructure.
 
-Terraform is responsible for defining AWS-compatible messaging resources used by the application.
+In the lab, `infra-local`'s `make provision` creates the same resources (`balances-sns-topic`, `balances-sqs-queue` and the subscription); `make apply` in this repo only applies `scripts/k8s/`.
 
 This allows infrastructure configuration to be versioned alongside the application and reproduced consistently across environments.
 
