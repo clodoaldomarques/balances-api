@@ -1,0 +1,457 @@
+openapi: 3.1.0
+info:
+  title: Balances API
+  version: 1.0.0-as-is
+  summary: Contas, limites e lançamentos de saldo por tenant.
+  description: >-
+    Contrato HTTP derivado dos handlers em internal/adapters/inbound/http/accounts
+    e dos tipos de domínio em internal/core/accounts/domain. Todos os endpoints de
+    negócio passam pelo Kong, que valida o JWT e injeta x-tenant; o org_id do
+    corpo precisa coincidir com o tenant. Erros usam o envelope {code, error}.
+  contact:
+    name: Clodoaldo Marques
+    url: https://github.com/clodoaldomarques/balances-api
+servers:
+  - url: http://localhost:30080
+    description: Kong do laboratório (JWT na borda; injeta x-tenant)
+  - url: http://localhost:5002
+    description: Serviço direto (make run; requer x-tenant)
+security:
+  - bearerAuth: []
+tags:
+  - name: health
+    description: Verificação de disponibilidade; não é roteada pelo Kong
+  - name: accounts
+    description: Criação e manutenção de contas
+  - name: entries
+    description: Aplicação de impactos de lançamento no saldo
+paths:
+  /:
+    get:
+      tags:
+        - health
+      operationId: healthCheck
+      summary: Verifica se o processo está ativo
+      description: >-
+        Executa o health checker injetado, ignorando o resultado, e sempre
+        responde 200. Acesso direto ao pod, fora do Kong.
+      security: []
+      responses:
+        '200':
+          description: Processo ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: string
+                    example: Server is up and running
+  /v1/balances/accounts:
+    post:
+      tags:
+        - accounts
+      operationId: createAccount
+      summary: Cria uma conta
+      description: >-
+        Cria a conta para o tenant de x-tenant com status active e version 1.
+        account_id é opcional; quando omitido, o servidor gera o identificador.
+        org_id, quando enviado, precisa ser igual ao x-tenant.
+      parameters:
+        - $ref: '#/components/parameters/XTenant'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountRequest'
+            example:
+              account_id: 123
+              org_id: TN-12345678
+              limits:
+                max_limit: '1000.00'
+                total_limit: '500.00'
+                overdraft_limit: '200.00'
+              balances:
+                available: '250.00'
+                savings: '0.00'
+                blocked: '0.00'
+      responses:
+        '201':
+          description: Conta criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/balances/accounts/{accountID}/limits:
+    put:
+      tags:
+        - accounts
+      operationId: updateAccountLimits
+      summary: Atualiza os limites da conta
+      description: >-
+        Aplica apenas os limites enviados; chaves fora do conjunto conhecido são
+        rejeitadas. A conta precisa pertencer ao tenant de x-tenant e não pode
+        estar inativa.
+      parameters:
+        - $ref: '#/components/parameters/AccountID'
+        - $ref: '#/components/parameters/XTenant'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLimitsRequest'
+            example:
+              limits:
+                max_limit: '1500.00'
+      responses:
+        '200':
+          description: Conta atualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/balances/accounts/{accountID}/status:
+    put:
+      tags:
+        - accounts
+      operationId: updateAccountStatus
+      summary: Altera o status da conta
+      description: >-
+        Altera o status para active, only_credit, only_debit ou inactive e
+        incrementa a versão. A conta precisa pertencer ao tenant de x-tenant.
+      parameters:
+        - $ref: '#/components/parameters/AccountID'
+        - $ref: '#/components/parameters/XTenant'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStatusRequest'
+            example:
+              status: only_debit
+      responses:
+        '200':
+          description: Status alterado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/balances/accounts/entries:
+    post:
+      tags:
+        - entries
+      operationId: processEntry
+      summary: Aplica um lançamento na conta
+      description: >-
+        Aplica a lista de impactos na conta e devolve o estado resultante. Cada
+        impacto informa o saldo afetado, a operação e, opcionalmente, as regras
+        de saldo consideradas. O org_id do corpo precisa coincidir com x-tenant.
+      parameters:
+        - $ref: '#/components/parameters/XTenant'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryRequest'
+            example:
+              tracking_id: 0f4d2b1a-6c3e-4d5f-8a9b-0c1d2e3f4a5b
+              account_id: 123
+              org_id: TN-12345678
+              impacts:
+                - balance: available
+                  operation: DEBIT
+                  amount: '150.00'
+                  rules:
+                    - consider_available_balance
+      responses:
+        '200':
+          description: Lançamento aplicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Token emitido pelo auth-api. O Kong valida iss/exp e injeta x-tenant a
+        partir do consumidor; não envie x-tenant manualmente pela borda.
+  parameters:
+    XTenant:
+      name: x-tenant
+      in: header
+      required: false
+      description: >-
+        Tenant confiável. O Kong o injeta a partir do JWT e remove o valor
+        enviado pelo cliente. Ao chamar o serviço direto, é obrigatório.
+      schema:
+        type: string
+      example: TN-12345678
+    CorrelationId:
+      name: x-cid
+      in: header
+      required: false
+      description: >-
+        Correlation id gerado/propagado pelo Kong (plugin correlation-id) e
+        registrado nos logs do serviço.
+      schema:
+        type: string
+        format: uuid
+    AccountID:
+      name: accountID
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+      example: 123
+  responses:
+    BadRequest:
+      description: Corpo inválido, regra de negócio violada ou conta inexistente
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            invalidBody:
+              summary: JSON inválido
+              value:
+                code: ERR0001
+                error: 'json: cannot unmarshal string into Go struct field'
+            validation:
+              summary: Validação do DTO
+              value:
+                code: ERR0002
+                error: 'invalid balance: cash'
+            useCase:
+              summary: Falha do caso de uso
+              value:
+                code: ERR0003
+                error: 'account not found'
+    Unauthorized:
+      description: x-tenant ausente
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: ERR0001
+            error: missing tenant
+    Forbidden:
+      description: org_id do corpo diverge do x-tenant
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: ERR0001
+            error: tenant mismatch
+  schemas:
+    Decimal:
+      description: >-
+        Valor decimal. Aceito como número ou string na requisição; serializado
+        como string na resposta.
+      oneOf:
+        - type: string
+          pattern: '^-?\d+(\.\d+)?$'
+          examples:
+            - '150.00'
+        - type: number
+    Limits:
+      type: object
+      description: >-
+        Limites conhecidos: max_limit, total_limit e overdraft_limit. Chaves
+        diferentes são rejeitadas; valores não podem ser negativos.
+      additionalProperties:
+        $ref: '#/components/schemas/Decimal'
+      example:
+        max_limit: '1000.00'
+        total_limit: '500.00'
+        overdraft_limit: '200.00'
+    Balances:
+      type: object
+      description: >-
+        Saldos conhecidos: available, savings e blocked. Chaves diferentes são
+        rejeitadas; valores não podem ser negativos.
+      additionalProperties:
+        $ref: '#/components/schemas/Decimal'
+      example:
+        available: '250.00'
+        savings: '0.00'
+        blocked: '0.00'
+    AccountRequest:
+      type: object
+      required:
+        - limits
+        - balances
+      properties:
+        account_id:
+          type: integer
+          format: int64
+          description: Quando omitido, o servidor gera o identificador.
+          example: 123
+        org_id:
+          type: string
+          description: Precisa coincidir com x-tenant quando enviado.
+          example: TN-12345678
+        limits:
+          $ref: '#/components/schemas/Limits'
+        balances:
+          $ref: '#/components/schemas/Balances'
+    UpdateLimitsRequest:
+      type: object
+      required:
+        - limits
+      properties:
+        limits:
+          $ref: '#/components/schemas/Limits'
+    UpdateStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - active
+            - only_credit
+            - only_debit
+            - inactive
+    EntryRequest:
+      type: object
+      required:
+        - tracking_id
+        - account_id
+        - org_id
+        - impacts
+      properties:
+        tracking_id:
+          type: string
+          description: Identificador idempotente do lançamento.
+          example: 0f4d2b1a-6c3e-4d5f-8a9b-0c1d2e3f4a5b
+        account_id:
+          type: integer
+          format: int64
+          example: 123
+        org_id:
+          type: string
+          description: Precisa coincidir com x-tenant.
+          example: TN-12345678
+        impacts:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Impact'
+    Impact:
+      type: object
+      required:
+        - balance
+        - operation
+        - amount
+      properties:
+        balance:
+          type: string
+          enum:
+            - available
+            - savings
+            - blocked
+        operation:
+          type: string
+          enum:
+            - CREDIT
+            - DEBIT
+        amount:
+          $ref: '#/components/schemas/Decimal'
+        rules:
+          type: array
+          description: Regras de saldo consideradas antes de aplicar a operação.
+          items:
+            type: string
+            enum:
+              - consider_available_balance
+              - consider_blocked_balance
+              - consider_available_savings
+    AccountResponse:
+      type: object
+      properties:
+        account_id:
+          type: integer
+          format: int64
+        org_id:
+          type: string
+        limits:
+          $ref: '#/components/schemas/Limits'
+        balances:
+          $ref: '#/components/schemas/Balances'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - active
+            - only_credit
+            - only_debit
+            - inactive
+        version:
+          type: integer
+          format: int64
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - error
+      properties:
+        code:
+          type: string
+          enum:
+            - ERR0001
+            - ERR0002
+            - ERR0003
+          description: >-
+            ERR0001 corpo ou parâmetro inválido; ERR0002 validação do DTO;
+            ERR0003 falha do caso de uso. O interceptor de tenant também usa o
+            envelope com ERR0001.
+        error:
+          type: string
+          example: 'invalid balance: cash'

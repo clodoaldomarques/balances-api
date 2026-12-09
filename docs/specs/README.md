@@ -11,6 +11,7 @@ Specs geradas por **engenharia reversa** do código em `main` (commit de referê
 | `003-configuracao-e-infraestrutura/` | `config.New`, persistência MySQL, publicador SNS/SQS, Terraform, k8s, Docker e Makefile. |
 | `004-observabilidade-e-shutdown/` | Spans, middleware de log, OTLP, health e desligamento gracioso. |
 | `005-hexagonal-adapters/` | Bundle da spec 005: estado desejado, plano e tarefas executadas. Layout atual: `internal/core/**` e `internal/adapters/**`. |
+| [`api/openapi.yaml`](../../api/openapi.yaml) | Contrato HTTP legível por máquina das rotas `/v1/balances/**` e health |
 | [`constitution.md`](constitution.md) | Regra de dependência hexagonal adotada e desvios registrados. |
 
 Cada diretório de spec contém `spec.md`, `plan.md` e `tasks.md`.
