@@ -13,7 +13,7 @@ info:
     url: https://github.com/clodoaldomarques/balances-api
 servers:
   - url: http://localhost:30080
-    description: Kong do laboratório (JWT na borda; injeta x-tenant)
+    description: Kong do laboratório (JWT na borda; prefixo /balances-api; injeta x-tenant)
   - url: http://localhost:5002
     description: Serviço direto (make run; requer x-tenant)
 security:
