@@ -24,7 +24,7 @@ Instrumentar os quatro casos de uso com spans nomeados (`Service::*`), instalar 
 
 **Mocks**: não aplicável nesta camada
 
-**Plataforma alvo**: container Kubernetes com `OTEL_EXPORTER_OTLP_ENDPOINT=otel-collector-service:4317` e `OTEL_SERVICE_NAME=balances-api`
+**Plataforma alvo**: container Kubernetes com `OTEL_EXPORTER_OTLP_ENDPOINT=otel:4317` e `OTEL_SERVICE_NAME=balances-api`
 
 **Restrições**: nomes de span, configuração do middleware e sequência de shutdown congelados; spans permanecem no core até a spec 005
 

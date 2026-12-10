@@ -74,7 +74,7 @@ Como operador, quero que o coletor receba traces do processo e que os exporters 
 1. **Dado** `cmd/main.go`, **Quando** `main()` executa, **Então** chama `otel.Start(context.Background())`.
 2. **Dado** o sinal de término, **Quando** o shutdown termina o HTTP, **Então** chama `otel.Shutdown(ctx)` com o mesmo contexto de timeout.
 3. **Dada** uma falha em `otel.Shutdown`, **Quando** ocorre, **Então** é impresso `error on opentelemetry shutdown: <erro>` e o processo continua até a mensagem final.
-4. **Dado** o deployment k8s, **Quando** o pod sobe, **Então** recebe `OTEL_EXPORTER_OTLP_ENDPOINT=otel-collector-service:4317` e `OTEL_SERVICE_NAME=balances-api`.
+4. **Dado** o deployment k8s, **Quando** o pod sobe, **Então** recebe `OTEL_EXPORTER_OTLP_ENDPOINT=otel:4317` e `OTEL_SERVICE_NAME=balances-api`.
 5. **Dado** `go.mod`, **Quando** inspecionado, **Então** declara `go.opentelemetry.io/otel` e `core-sdk` como dependências diretas.
 
 ---
@@ -161,7 +161,7 @@ Como Kubernetes, quero consultar uma rota leve para saber se o processo está no
 - **SC-001**: Os quatro nomes de span e o atributo `account_id` permanecem idênticos aos de `service.go`.
 - **SC-002**: `SetError` aparece em todos os caminhos de erro dos quatro casos de uso.
 - **SC-003**: A configuração do interceptador de log permanece com os quatro valores atuais.
-- **SC-004**: O deploy k8s continua exportando para `otel-collector-service:4317` com `OTEL_SERVICE_NAME=balances-api`.
+- **SC-004**: O deploy k8s continua exportando para `otel:4317` com `OTEL_SERVICE_NAME=balances-api`.
 - **SC-005**: `SIGTERM` produz as três mensagens de shutdown na ordem atual, com timeout de 25s.
 - **SC-006**: `GET /` continua respondendo `200` com o corpo da spec 002 e sem consultar dependências.
 - **SC-007**: A spec 005 pode mover `Service` e handlers sem alterar nenhum item medido acima.
