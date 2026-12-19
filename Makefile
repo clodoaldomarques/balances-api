@@ -1,7 +1,3 @@
-api = balances-api
-worker = balances-worker
-repository = clodoaldomarques
-
 docker-up:
 	docker compose up -d --build
 
@@ -20,20 +16,6 @@ logs:
 
 run:
 	@set -a; [ -f .env ] && . ./.env; set +a; go run cmd/main.go
-
-build:
-	docker build -t $(repository)/$(api):$(version) -f scripts/docker/Dockerfile \
-		--build-context core-sdk=../core-sdk .
-	docker tag $(repository)/$(api):$(version) $(repository)/$(api):latest
-
-push:
-	docker push $(repository)/$(api):$(version)
-	docker push $(repository)/$(api):latest
-
-version:
-	docker images | grep $(api)
-
-publish: build push
 
 # Aplica somente os manifests. Os recursos AWS do lab são provisionados pelo
 # infra-local (`make provision`); o Terraform abaixo é referência para AWS real.
@@ -63,4 +45,4 @@ arch-check:
 mcp-smoke:
 	@bash scripts/mcp-smoke-test.sh
 
-.PHONY: docker-up docker-down docker-logs up down logs run build push version publish apply destroy restart terraform test arch-check mcp-smoke
+.PHONY: docker-up docker-down docker-logs up down logs run apply destroy restart terraform test arch-check mcp-smoke
