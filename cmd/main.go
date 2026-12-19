@@ -11,12 +11,14 @@ import (
 
 	"github.com/clodoaldomarques/balances-api/config"
 	"github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/accounts"
+	dailyhttp "github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/daily"
 	"github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/server"
 	mcpadapter "github.com/clodoaldomarques/balances-api/internal/adapters/inbound/mcp"
 	"github.com/clodoaldomarques/balances-api/internal/adapters/outbound/mysql"
 	snsadapter "github.com/clodoaldomarques/balances-api/internal/adapters/outbound/sns"
 	"github.com/clodoaldomarques/balances-api/internal/core/accounts/application"
 	"github.com/clodoaldomarques/balances-api/internal/core/accounts/ports"
+	dailyapplication "github.com/clodoaldomarques/balances-api/internal/core/daily/application"
 	"github.com/clodoaldomarques/core-sdk/pkg/otel"
 	"github.com/clodoaldomarques/core-sdk/pkg/zap/logger"
 )
@@ -48,9 +50,11 @@ func main() {
 	repository := mysql.NewRepository(ctx, db)
 	publisher := snsadapter.NewPublisher(ctx, c)
 	useCase := application.NewService(repository, publisher)
+	dailyUseCase := dailyapplication.NewService(repository)
 
 	accountsHandler := accounts.New(useCase)
-	s := server.New(accountsHandler, healthCheckers{repository, publisher})
+	dailyHandler := dailyhttp.New(dailyUseCase)
+	s := server.New(accountsHandler, healthCheckers{repository, publisher}, dailyHandler)
 	s.Mount(server.MCPPath, mcpadapter.HTTPHandler(mcpadapter.New(useCase)))
 
 	go func() {

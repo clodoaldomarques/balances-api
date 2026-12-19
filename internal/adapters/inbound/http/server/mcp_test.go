@@ -28,7 +28,7 @@ func TestMCPEndpointIsMounted(t *testing.T) {
 		Version:   1,
 	}}
 
-	s := server.New(accounts.New(uc), fakeHealthChecker{})
+	s := server.New(accounts.New(uc), fakeHealthChecker{}, nil)
 	s.Mount(server.MCPPath, mcpadapter.HTTPHandler(mcpadapter.New(uc)))
 
 	httpServer := httptest.NewServer(s)

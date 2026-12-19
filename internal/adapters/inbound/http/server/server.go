@@ -2,10 +2,13 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
+	httpadapter "github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http"
 	"github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/accounts"
+	dailyhttp "github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http/daily"
 	"github.com/clodoaldomarques/balances-api/internal/core/accounts/ports"
 	"github.com/clodoaldomarques/core-sdk/pkg/auth"
 	"github.com/clodoaldomarques/core-sdk/pkg/zap/logger"
@@ -19,12 +22,13 @@ type Server struct {
 	health ports.HealthChecker
 }
 
-func New(accountsHandler *accounts.Handler, health ports.HealthChecker) *Server {
+func New(accountsHandler *accounts.Handler, health ports.HealthChecker, dailyHandler *dailyhttp.Handler) *Server {
 	s := &Server{
 		http:   echo.New(),
 		health: health,
 	}
-	s.routes(accountsHandler)
+	s.http.HTTPErrorHandler = s.handleError
+	s.routes(accountsHandler, dailyHandler)
 	return s
 }
 
@@ -45,7 +49,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.http.ServeHTTP(w, r)
 }
 
-func (s *Server) routes(accountsHandler *accounts.Handler) {
+func (s *Server) routes(accountsHandler *accounts.Handler, dailyHandler *dailyhttp.Handler) {
 	s.http.Validator = &CustomValidator{validator: validator.New()}
 
 	// logger interceptor
@@ -73,6 +77,34 @@ func (s *Server) routes(accountsHandler *accounts.Handler) {
 	s.http.PUT("/v1/balances/accounts/:accountID/limits", accountsHandler.UpdateAccountLimits)
 	s.http.PUT("/v1/balances/accounts/:accountID/status", accountsHandler.UpdateAccountStatus)
 	s.http.POST("/v1/balances/accounts/entries", accountsHandler.ProcessEntry)
+
+	// Daily balance read-model handler
+	if dailyHandler != nil {
+		s.http.GET("/v1/balances/daily", dailyHandler.GetDailyBalances)
+	}
+}
+
+// handleError keeps the API error envelope consistent for failures produced by
+// middleware (401/403) and by Echo itself (404/405).
+func (s *Server) handleError(err error, c echo.Context) {
+	if c.Response().Committed {
+		return
+	}
+
+	status := http.StatusInternalServerError
+	message := "internal server error"
+
+	var httpErr *echo.HTTPError
+	if errors.As(err, &httpErr) {
+		status = httpErr.Code
+		if text, ok := httpErr.Message.(string); ok && text != "" {
+			message = text
+		} else {
+			message = http.StatusText(status)
+		}
+	}
+
+	_ = httpadapter.WriteError(c, status, httpadapter.CodeForStatus(status), message)
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {

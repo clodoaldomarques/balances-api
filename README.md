@@ -49,7 +49,7 @@ The application is part of a broader distributed-system environment where synchr
 
 ### Hexagonal architecture (spec 005)
 
-The Go code follows a ports-and-adapters layout. The business rules live in `internal/core/accounts/**` and never import infrastructure. Adapters depend on the core through the ports declared in `internal/core/accounts/ports`. `cmd/main.go` is the single composition root.
+The Go code follows a ports-and-adapters layout. The business rules live in `internal/core/**` and never import infrastructure. Adapters depend on the core through the ports declared in each core's `ports` package. `cmd/main.go` is the single composition root.
 
 ```text
 cmd/main.go                         composition root
@@ -58,11 +58,18 @@ internal/core/accounts/
 ├── application/                    AccountsUseCase implementation (Service)
 └── ports/                          AccountsUseCase, AccountRepository,
                                     AccountEventPublisher, HealthChecker, mocks
+internal/core/daily/
+├── domain/                         daily balance read-model types
+├── application/                    daily balance query use case (Service)
+└── ports/                          RetrieveBalanceByPeriodUseCase,
+                                    DailyBalanceRepository
 internal/adapters/
 ├── inbound/http/accounts           Echo handlers and DTOs
+├── inbound/http/daily              GET /v1/balances/daily handler and DTOs
 ├── inbound/http/server             routes, validator, health and shutdown
 ├── inbound/http/errors.go          HTTP error mapper
-├── outbound/mysql                  AccountRepository + HealthChecker
+├── outbound/mysql                  AccountRepository, DailyBalanceRepository
+│                                   + HealthChecker
 └── outbound/sns                    AccountEventPublisher + HealthChecker
 ```
 
@@ -88,12 +95,26 @@ Its responsibilities include:
 - Consumption of asynchronous messages
 - Integration with AWS-compatible services
 - Database migration management
+- Query of the daily balance read model projected by the worker
 
 ## MCP Access (read-only pilot)
 
 The service also exposes an **MCP server** at `POST /mcp`, so AI clients can query accounts through the `get_account` tool. It is an inbound adapter over `ports.AccountsUseCase`, and for now it is read-only and unauthenticated — intended for local experimentation.
 
 See [`docs/mcp.md`](docs/mcp.md) for the tool contract, testing instructions and the security checklist required before exposing writes. With the Compose stack up, `make mcp-smoke` runs a full `initialize` → `tools/list` → `tools/call` session against the seeded account.
+
+## Daily Balances Query
+
+The service serves `GET /v1/balances/daily` over the `daily_balances` read model projected by `balances-worker`:
+
+```http
+GET /balances-api/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05
+Authorization: Bearer <jwt>
+```
+
+The Kong gateway validates the JWT and injects `x-tenant`; the tenant is the only source of `org_id`, and the query string does not accept `org_id`. The endpoint is read-only, returns the inclusive period in ascending date order and serializes decimal values as strings. The series is continuous: days without a stored row repeat the previous balance and `version`, using the last balance before `from` as the seed when one exists. A `from` after `to` returns `400`. See [`api/openapi.yaml`](api/openapi.yaml) for parameters, examples and the error envelope.
+
+Direct calls (Docker Compose or local run) must send `x-tenant` explicitly. Keep the service `ClusterIP` outside the lab so callers cannot forge the header.
 
 ## Event-Driven Architecture
 
@@ -229,6 +250,7 @@ balances-api/
 │
 ├── internal/
 │   ├── core/accounts/       # domain, application use case and ports
+│   ├── core/daily/          # daily balance read-model query use case and ports
 │   └── adapters/            # HTTP inbound adapters, MySQL and SNS outbound adapters
 │
 ├── scripts/
@@ -427,6 +449,10 @@ This project demonstrates practical experience with:
 - Database migrations
 - Infrastructure as Code
 - Distributed systems
+
+## Versioning
+
+This repository follows Semantic Versioning. Releases are cut with `v*` tags; tag pushes build and publish the image `clodoaldomarques/balances-api:<version>`, while `main` publishes `latest`. The current release is `v2.0.0`, which consolidates the `/v1/balances` route versioning and adds the daily balance query endpoint moved from `balances-worker`; the OpenAPI contract uses the same version.
 
 ## Design Decisions
 

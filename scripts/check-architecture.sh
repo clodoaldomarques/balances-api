@@ -44,7 +44,7 @@ while IFS= read -r file; do
 		[ -z "$match" ] && continue
 		report "composicao fora de cmd/: $match"
 	done < <(grep -n -E \
-		'(config\.New\(|application\.NewService\(|mysql\.Connect\(|mysql\.NewRepository\(|sns\.NewPublisher\(|snsadapter\.NewPublisher\(|server\.New\(|accounts\.New\()' \
+		'(config\.New\(|application\.NewService\(|dailyapplication\.NewService\(|mysql\.Connect\(|mysql\.NewRepository\(|sns\.NewPublisher\(|snsadapter\.NewPublisher\(|server\.New\(|accounts\.New\(|dailyhttp\.New\(|daily\.New\()' \
 		"$file" 2>/dev/null || true)
 done < <(find . -type f -name '*.go' \
 	-not -path './cmd/*' \

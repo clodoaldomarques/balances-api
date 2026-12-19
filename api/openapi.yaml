@@ -1,13 +1,15 @@
 openapi: 3.1.0
 info:
   title: Balances API
-  version: 1.0.0-as-is
+  version: 2.0.0
   summary: Contas, limites e lançamentos de saldo por tenant.
   description: >-
     Contrato HTTP derivado dos handlers em internal/adapters/inbound/http/accounts
-    e dos tipos de domínio em internal/core/accounts/domain. Todos os endpoints de
-    negócio passam pelo Kong, que valida o JWT e injeta x-tenant; o org_id do
-    corpo precisa coincidir com o tenant. Erros usam o envelope {code, error}.
+    e internal/adapters/inbound/http/daily, e dos tipos de domínio em
+    internal/core/accounts/domain e internal/core/daily/domain. Todos os
+    endpoints de negócio passam pelo Kong, que valida o JWT e injeta x-tenant; o
+    org_id do corpo precisa coincidir com o tenant. Erros usam o envelope
+    {code, error}.
   contact:
     name: Clodoaldo Marques
     url: https://github.com/clodoaldomarques/balances-api
@@ -25,6 +27,8 @@ tags:
     description: Criação e manutenção de contas
   - name: entries
     description: Aplicação de impactos de lançamento no saldo
+  - name: daily
+    description: Consulta do read model de saldos diários projetado pelo balances-worker
 paths:
   /:
     get:
@@ -204,6 +208,101 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/balances/daily:
+    get:
+      tags:
+        - daily
+      operationId: getDailyBalances
+      summary: Consulta saldos diários por período
+      description: >-
+        Retorna a série diária de saldos de uma conta em um período inclusivo,
+        em ordem crescente de data. A série é contínua: quando existe saldo
+        anterior ao `from`, ele é a semente e a série começa no `from`,
+        repetindo esse saldo até o primeiro registro do período (ou até `to`,
+        se não houver registro). Sem saldo anterior, a série começa no primeiro
+        registro e os dias anteriores não são sintetizados. Em ambos os casos,
+        cada dia sem movimentação repete o último saldo e a `version` até o
+        próximo registro. O período é normalizado para o dia de calendário;
+        `from` posterior a `to` retorna 400. A resposta sempre contém as três
+        chaves canônicas de `balances`, com valores decimais em string para
+        preservar precisão. O tenant vem exclusivamente do header `x-tenant`;
+        a query string não aceita `org_id`, o que impede acesso cruzado entre
+        organizações. O read model é projetado pelo balances-worker.
+      parameters:
+        - $ref: '#/components/parameters/XTenant'
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: account_id
+          in: query
+          required: true
+          description: Identificador numérico da conta.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          example: 1234
+        - name: from
+          in: query
+          required: true
+          description: Primeiro dia do período, inclusive.
+          schema:
+            type: string
+            format: date
+          example: '2024-12-01'
+        - name: to
+          in: query
+          required: true
+          description: Último dia do período, inclusive.
+          schema:
+            type: string
+            format: date
+          example: '2024-12-05'
+      responses:
+        '200':
+          description: Série diária de saldos, contínua a partir do primeiro registro.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyBalancesResponse'
+              example:
+                data:
+                  - date: '2026-12-05'
+                    account_id: 1234
+                    org_id: TN-Test
+                    balances:
+                      available_balance: '100'
+                      available_savings: '30'
+                      hold_funds: '0'
+                    version: 1
+                  - date: '2026-12-06'
+                    account_id: 1234
+                    org_id: TN-Test
+                    balances:
+                      available_balance: '100'
+                      available_savings: '30'
+                      hold_funds: '0'
+                    version: 1
+        '400':
+          description: Parâmetro ausente, inválido ou período invertido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: ERR0002
+                error: from must be in YYYY-MM-DD format
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          description: Erro inesperado ao consultar o read model.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: ERR0003
+                error: internal server error
 components:
   securitySchemes:
     bearerAuth:
@@ -436,6 +535,57 @@ components:
         version:
           type: integer
           format: int64
+    DailyBalancesResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyBalance'
+    DailyBalance:
+      type: object
+      required:
+        - date
+        - account_id
+        - org_id
+        - balances
+        - version
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2024-12-01'
+        account_id:
+          type: integer
+          format: int64
+          example: 1234
+        org_id:
+          type: string
+          example: TN-Test
+        balances:
+          type: object
+          required:
+            - available_balance
+            - available_savings
+            - hold_funds
+          properties:
+            available_balance:
+              type: string
+              example: '120.75'
+            available_savings:
+              type: string
+              example: '30'
+            hold_funds:
+              type: string
+              example: '5'
+          additionalProperties:
+            type: string
+        version:
+          type: integer
+          format: int64
+          example: 2
     ErrorResponse:
       type: object
       required:
@@ -448,10 +598,13 @@ components:
             - ERR0001
             - ERR0002
             - ERR0003
+            - ERR0004
+            - ERR0005
+            - ERR0006
           description: >-
             ERR0001 corpo ou parâmetro inválido; ERR0002 validação do DTO;
-            ERR0003 falha do caso de uso. O interceptor de tenant também usa o
-            envelope com ERR0001.
+            ERR0003 falha do caso de uso; ERR0004 tenant ausente; ERR0005
+            tenant divergente; ERR0006 rota ou método desconhecido.
         error:
           type: string
           example: 'invalid balance: cash'

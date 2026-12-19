@@ -11,7 +11,7 @@ import (
 )
 
 func TestServerRequiresTenant(t *testing.T) {
-	s := New(accounts.New(nil), nil)
+	s := New(accounts.New(nil), nil, nil)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(`{}`))
@@ -21,7 +21,7 @@ func TestServerRequiresTenant(t *testing.T) {
 }
 
 func TestServerRejectsBodyTenantMismatch(t *testing.T) {
-	s := New(accounts.New(nil), nil)
+	s := New(accounts.New(nil), nil, nil)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts/entries", strings.NewReader(`{"org_id":"TN-2"}`))
@@ -32,7 +32,7 @@ func TestServerRejectsBodyTenantMismatch(t *testing.T) {
 }
 
 func TestServerUnversionedRoutesAreGone(t *testing.T) {
-	s := New(accounts.New(nil), nil)
+	s := New(accounts.New(nil), nil, nil)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/accounts", strings.NewReader(`{}`))
@@ -43,7 +43,7 @@ func TestServerUnversionedRoutesAreGone(t *testing.T) {
 }
 
 func TestServerHealthSkipsAuth(t *testing.T) {
-	s := New(accounts.New(nil), nil)
+	s := New(accounts.New(nil), nil, nil)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/", nil)

@@ -46,7 +46,7 @@ func TestCreateNewAccountUsesInjectedUseCase(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			uc := &fakeUseCase{err: tt.useCaseErr}
-			s := server.New(accounts.New(uc), &fakeHealthChecker{})
+			s := server.New(accounts.New(uc), &fakeHealthChecker{}, nil)
 
 			req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(validAccountBody))
 			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
@@ -64,7 +64,7 @@ func TestCreateNewAccountUsesInjectedUseCase(t *testing.T) {
 
 func TestCreateNewAccountRequiresTenant(t *testing.T) {
 	uc := &fakeUseCase{}
-	s := server.New(accounts.New(uc), &fakeHealthChecker{})
+	s := server.New(accounts.New(uc), &fakeHealthChecker{}, nil)
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(validAccountBody))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
@@ -78,7 +78,7 @@ func TestCreateNewAccountRequiresTenant(t *testing.T) {
 
 func TestUpdateAccountLimitsUsesTenantFromHeader(t *testing.T) {
 	uc := &fakeUseCase{}
-	s := server.New(accounts.New(uc), &fakeHealthChecker{})
+	s := server.New(accounts.New(uc), &fakeHealthChecker{}, nil)
 
 	req := httptest.NewRequest(http.MethodPut, "/v1/balances/accounts/1/limits", strings.NewReader(`{"limits":{"max_limit":150}}`))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
@@ -92,7 +92,7 @@ func TestUpdateAccountLimitsUsesTenantFromHeader(t *testing.T) {
 
 func TestCreateNewAccountRejectsBodyTenantMismatch(t *testing.T) {
 	uc := &fakeUseCase{}
-	s := server.New(accounts.New(uc), &fakeHealthChecker{})
+	s := server.New(accounts.New(uc), &fakeHealthChecker{}, nil)
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/balances/accounts", strings.NewReader(validAccountBody))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
@@ -107,7 +107,7 @@ func TestCreateNewAccountRejectsBodyTenantMismatch(t *testing.T) {
 
 func TestHealthCheckConsumesInjectedChecker(t *testing.T) {
 	health := &fakeHealthChecker{}
-	s := server.New(accounts.New(&fakeUseCase{}), health)
+	s := server.New(accounts.New(&fakeUseCase{}), health, nil)
 
 	rec := httptest.NewRecorder()
 	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
