@@ -22,6 +22,7 @@ func TestMCPEndpointIsMounted(t *testing.T) {
 	uc := &fakeUseCase{account: domain.Account{
 		AccountID: 1,
 		OrgID:     "org",
+		ProgramID: 401,
 		Limits:    map[string]decimal.Decimal{domain.MaxLimit: decimal.NewFromInt(100)},
 		Balances:  map[string]decimal.Decimal{domain.Available: decimal.NewFromInt(10)},
 		Status:    domain.Active,

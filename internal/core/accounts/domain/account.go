@@ -18,6 +18,7 @@ const (
 type Account struct {
 	AccountID int64
 	OrgID     string
+	ProgramID int64
 	Limits    map[string]decimal.Decimal
 	Balances  map[string]decimal.Decimal
 	CreatedAt time.Time

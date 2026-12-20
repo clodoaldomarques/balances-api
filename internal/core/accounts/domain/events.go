@@ -24,6 +24,7 @@ var (
 type CreateAccountEvent struct {
 	AccountID int64              `json:"account_id"`
 	OrgID     string             `json:"org_id"`
+	ProgramID int64              `json:"program_id"`
 	Limits    commons.DecimalMap `json:"limits"`
 	Balances  commons.DecimalMap `json:"balances"`
 	CreatedAt time.Time          `json:"created_at"`
@@ -42,6 +43,7 @@ func (e CreateAccountEvent) EventData() any {
 type UpdateAccountEvent struct {
 	AccountID int64              `json:"account_id"`
 	OrgID     string             `json:"org_id"`
+	ProgramID int64              `json:"program_id"`
 	Limits    commons.DecimalMap `json:"limits"`
 	Balances  commons.DecimalMap `json:"balances"`
 	Status    string             `json:"status"`
@@ -58,14 +60,16 @@ func (e UpdateAccountEvent) EventData() any {
 }
 
 type ProcessEntryEvent struct {
-	AccountID  int64              `json:"account_id"`
-	OrgID      string             `json:"org_id"`
-	TrackingID string             `json:"tracking_id"`
-	Impacts    []ImpactEvent      `json:"impacts"`
-	Limits     commons.DecimalMap `json:"limits"`
-	Balances   commons.DecimalMap `json:"balances"`
-	Version    int64              `json:"version"`
-	CreatedAt  time.Time          `json:"created_at"`
+	AccountID      int64              `json:"account_id"`
+	OrgID          string             `json:"org_id"`
+	CorrelationID  string             `json:"correlation_id"`
+	ProcessingCode string             `json:"processing_code"`
+	ProgramID      int64              `json:"program_id"`
+	Impacts        []ImpactEvent      `json:"impacts"`
+	Limits         commons.DecimalMap `json:"limits"`
+	Balances       commons.DecimalMap `json:"balances"`
+	Version        int64              `json:"version"`
+	CreatedAt      time.Time          `json:"created_at"`
 }
 
 func (e ProcessEntryEvent) EventType() string {

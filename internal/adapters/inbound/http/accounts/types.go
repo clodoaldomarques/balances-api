@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	accounts "github.com/clodoaldomarques/balances-api/internal/core/accounts/domain"
@@ -26,6 +27,7 @@ type EntityRequest interface {
 type PostAccountRequest struct {
 	AccountID int64                      `json:"account_id,omitempty"`
 	OrgID     string                     `json:"org_id,omitempty"`
+	ProgramID int64                      `json:"program_id" validate:"required"`
 	Limits    map[string]decimal.Decimal `json:"limits,omitempty"`
 	Balances  map[string]decimal.Decimal `json:"balances,omitempty"`
 }
@@ -34,6 +36,7 @@ func (p PostAccountRequest) ToEntity() accounts.Account {
 	return accounts.Account{
 		AccountID: p.AccountID,
 		OrgID:     p.OrgID,
+		ProgramID: p.ProgramID,
 		Limits:    p.Limits,
 		Balances:  p.Balances,
 		CreatedAt: time.Now(),
@@ -44,6 +47,9 @@ func (p PostAccountRequest) ToEntity() accounts.Account {
 }
 
 func (p PostAccountRequest) Validate() error {
+	if p.ProgramID <= 0 {
+		return fmt.Errorf("program_id must be greater than zero")
+	}
 	if len(p.Limits) == 0 {
 		return fmt.Errorf("limits can not be empty")
 	}
@@ -72,6 +78,7 @@ func (p PostAccountRequest) Validate() error {
 type PostAccountResponse struct {
 	AccountID int64                      `json:"account_id,omitempty"`
 	OrgID     string                     `json:"org_id,omitempty"`
+	ProgramID int64                      `json:"program_id,omitempty"`
 	Limits    map[string]decimal.Decimal `json:"limits,omitempty"`
 	Balances  map[string]decimal.Decimal `json:"balances,omitempty"`
 	CreatedAt time.Time                  `json:"created_at,omitempty"`
@@ -84,6 +91,7 @@ func AccountToPostAccountResponse(acc accounts.Account) PostAccountResponse {
 	return PostAccountResponse{
 		AccountID: acc.AccountID,
 		OrgID:     acc.OrgID,
+		ProgramID: acc.ProgramID,
 		Limits:    acc.Limits,
 		Balances:  acc.Balances,
 		CreatedAt: acc.CreatedAt,
@@ -126,6 +134,7 @@ func (p PutAccountStatusRequest) Validate() error {
 type PutAccountResponse struct {
 	AccountID int64                      `json:"account_id,omitempty"`
 	OrgID     string                     `json:"org_id,omitempty"`
+	ProgramID int64                      `json:"program_id,omitempty"`
 	Limits    map[string]decimal.Decimal `json:"limits,omitempty"`
 	Balances  map[string]decimal.Decimal `json:"balances,omitempty"`
 	CreatedAt time.Time                  `json:"created_at,omitempty"`
@@ -138,6 +147,7 @@ func AccountToPutAccountResponse(acc accounts.Account) PutAccountResponse {
 	return PutAccountResponse{
 		AccountID: acc.AccountID,
 		OrgID:     acc.OrgID,
+		ProgramID: acc.ProgramID,
 		Limits:    acc.Limits,
 		Balances:  acc.Balances,
 		CreatedAt: acc.CreatedAt,
@@ -148,23 +158,31 @@ func AccountToPutAccountResponse(acc accounts.Account) PutAccountResponse {
 }
 
 type PostEntryRequest struct {
-	TrackingID string              `json:"tracking_id" validate:"required"`
-	AccountID  int64               `json:"account_id" validate:"required"`
-	OrgID      string              `json:"org_id" validate:"required"`
-	Impacts    []PostImpactRequest `json:"impacts" validate:"required"`
+	CorrelationID  string              `json:"correlation_id" validate:"required"`
+	ProcessingCode string              `json:"processing_code" validate:"required"`
+	AccountID      int64               `json:"account_id" validate:"required"`
+	OrgID          string              `json:"org_id" validate:"required"`
+	Impacts        []PostImpactRequest `json:"impacts" validate:"required"`
 }
 
 func (p PostEntryRequest) ToEntity() accounts.Entry {
 	return accounts.Entry{
-		TrackingID: p.TrackingID,
-		AccountID:  p.AccountID,
-		OrgID:      p.OrgID,
-		Impacts:    parseToEntity(p.Impacts),
-		CreatedAt:  time.Now(),
+		CorrelationID:  p.CorrelationID,
+		ProcessingCode: p.ProcessingCode,
+		AccountID:      p.AccountID,
+		OrgID:          p.OrgID,
+		Impacts:        parseToEntity(p.Impacts),
+		CreatedAt:      time.Now(),
 	}
 }
 
 func (p PostEntryRequest) Validate() error {
+	if strings.TrimSpace(p.CorrelationID) == "" {
+		return fmt.Errorf("correlation_id is required")
+	}
+	if strings.TrimSpace(p.ProcessingCode) == "" {
+		return fmt.Errorf("processing_code is required")
+	}
 	for _, i := range p.Impacts {
 		if err := i.Validate(); err != nil {
 			return err

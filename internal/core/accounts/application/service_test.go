@@ -363,9 +363,10 @@ func TestService_ProcessEntry(t *testing.T) {
 
 func buildEntry(amount decimal.Decimal) domain.Entry {
 	return domain.Entry{
-		TrackingID: uuid.NewString(),
-		AccountID:  int64(230513),
-		OrgID:      "TN-12345678",
+		CorrelationID:  uuid.NewString(),
+		ProcessingCode: "101",
+		AccountID:      int64(230513),
+		OrgID:          "TN-12345678",
 		Impacts: []domain.Impact{
 			{
 				Balance:   "available_balance",
@@ -424,6 +425,7 @@ func buildAccount() domain.Account {
 	return domain.Account{
 		AccountID: int64(23052013),
 		OrgID:     "TN-12345678",
+		ProgramID: 401,
 		Limits: map[string]decimal.Decimal{
 			domain.MaxLimit:       decimal.NewFromInt(100),
 			domain.TotalLimit:     decimal.NewFromInt(100),

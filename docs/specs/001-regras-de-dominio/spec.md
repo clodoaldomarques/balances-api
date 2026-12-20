@@ -32,7 +32,7 @@ Como sistema de pagamentos, quero que uma conta seja representada por um agregad
 
 **Cenários de aceitação**:
 
-1. **Dado** `account.go`, **Quando** uma conta é criada, **Então** ela contém `AccountID int64`, `OrgID string`, mapas `Limits`/`Balances` de `decimal.Decimal`, `CreatedAt`, `UpdatedAt`, `Status` e `Version`.
+1. **Dado** `account.go`, **Quando** uma conta é criada, **Então** ela contém `AccountID int64`, `OrgID string`, `ProgramID int64`, mapas `Limits`/`Balances` de `decimal.Decimal`, `CreatedAt`, `UpdatedAt`, `Status` e `Version`.
 2. **Dados** os status `active`, `only_credit`, `only_debit` e `inactive` (`Inative` no código), **Quando** comparados como `string(Status)`, **Então** produzem exatamente esses quatro valores.
 3. **Dadas** as chaves de saldo `available`, `savings`, `blocked` e de limite `max_limit`, `total_limit`, `overdraft_limit`, **Quando** usadas nos mapas, **Então** são constantes exportadas (`Available`, `Savings`, `Blocked`, `MaxLimit`, `TotalLimit`, `OverdraftLimit`).
 4. **Dada** qualquer mutação bem-sucedida (`ChangeStatus`, `ChangeLimit`, `ChangeBalances`), **Quando** ela termina, **Então** `IncreaseVersion()` incrementa `Version` e atualiza `UpdatedAt` com `time.Now()` exatamente uma vez por operação.
@@ -107,9 +107,9 @@ Como consumidor assíncrono (worker), quero tipos e payloads de evento estáveis
 **Cenários de aceitação**:
 
 1. **Dados** os tipos `create_account`, `update_account` e `process_entry`, **Quando** `EventType()` é chamado, **Então** retorna exatamente esses valores.
-2. **Dado** `CreateAccountEvent`, **Quando** serializado, **Então** contém `account_id`, `org_id`, `limits`, `balances`, `created_at`, `status`, `version`.
-3. **Dado** `UpdateAccountEvent`, **Quando** serializado, **Então** contém `account_id`, `org_id`, `limits`, `balances`, `status`, `updated_at`, `version`.
-4. **Dado** `ProcessEntryEvent`, **Quando** serializado, **Então** contém `account_id`, `org_id`, `tracking_id`, `impacts`, `limits`, `balances`, `version`, `created_at`; cada `ImpactEvent` contém `balance`, `operation`, `amount` e `rules` (omitido quando vazio).
+2. **Dado** `CreateAccountEvent`, **Quando** serializado, **Então** contém `account_id`, `org_id`, `program_id`, `limits`, `balances`, `created_at`, `status`, `version`.
+3. **Dado** `UpdateAccountEvent`, **Quando** serializado, **Então** contém `account_id`, `org_id`, `program_id`, `limits`, `balances`, `status`, `updated_at`, `version`.
+4. **Dado** `ProcessEntryEvent`, **Quando** serializado, **Então** contém `account_id`, `org_id`, `correlation_id`, `processing_code`, `program_id` (da conta), `impacts`, `limits`, `balances`, `version`, `created_at`; cada `ImpactEvent` contém `balance`, `operation`, `amount` e `rules` (omitido quando vazio).
 5. **Dado** `EventData()`, **Quando** chamado em qualquer evento, **Então** devolve o próprio valor concreto, sem conversão.
 
 ---

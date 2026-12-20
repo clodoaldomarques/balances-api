@@ -144,6 +144,7 @@ func buildCreateAccountEvent(a domain.Account) domain.Event {
 	return domain.CreateAccountEvent{
 		AccountID: a.AccountID,
 		OrgID:     a.OrgID,
+		ProgramID: a.ProgramID,
 		Limits:    a.Limits,
 		Balances:  a.Balances,
 		CreatedAt: a.CreatedAt,
@@ -156,6 +157,7 @@ func buildUpdateAccountEvent(a domain.Account) domain.Event {
 	return domain.UpdateAccountEvent{
 		AccountID: a.AccountID,
 		OrgID:     a.OrgID,
+		ProgramID: a.ProgramID,
 		Limits:    a.Limits,
 		Balances:  a.Balances,
 		UpdatedAt: a.UpdatedAt,
@@ -166,14 +168,16 @@ func buildUpdateAccountEvent(a domain.Account) domain.Event {
 
 func buildProcessEntryEvent(a domain.Account, e domain.Entry) domain.Event {
 	return domain.ProcessEntryEvent{
-		AccountID:  a.AccountID,
-		OrgID:      a.OrgID,
-		TrackingID: e.TrackingID,
-		Impacts:    buildImpactEvents(e.Impacts),
-		Limits:     a.Limits,
-		Balances:   a.Balances,
-		Version:    a.Version,
-		CreatedAt:  e.CreatedAt,
+		AccountID:      a.AccountID,
+		OrgID:          a.OrgID,
+		CorrelationID:  e.CorrelationID,
+		ProcessingCode: e.ProcessingCode,
+		ProgramID:      a.ProgramID,
+		Impacts:        buildImpactEvents(e.Impacts),
+		Limits:         a.Limits,
+		Balances:       a.Balances,
+		Version:        a.Version,
+		CreatedAt:      e.CreatedAt,
 	}
 }
 

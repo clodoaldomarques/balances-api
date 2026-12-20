@@ -1,6 +1,7 @@
 IF NOT EXISTS CREATE TABLE accounts(
     account_id bigint primary key,
     org_id varchar(100) not null,
+    program_id bigint not null,
     limits json not null,
     balances json not null,
     created_at timestamp default current_timestamp,
@@ -10,7 +11,8 @@ IF NOT EXISTS CREATE TABLE accounts(
 );
 
 IF NOT EXISTS CREATE TABLE entries(
-    tracking_id varchar(36) not null primary key,
+    correlation_id varchar(36) not null primary key,
+    processing_code varchar(100) not null,
     account_id bigint not null,
     org_id varchar(100) not null,
     impacts json not null,

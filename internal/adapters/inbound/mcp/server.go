@@ -74,6 +74,7 @@ type getAccountInput struct {
 type getAccountOutput struct {
 	AccountID int64             `json:"account_id" jsonschema:"numeric account identifier"`
 	OrgID     string            `json:"org_id" jsonschema:"organization that owns the account"`
+	ProgramID int64             `json:"program_id" jsonschema:"program that owns the account"`
 	Status    string            `json:"status" jsonschema:"account status: active, only_credit, only_debit or inactive"`
 	Version   int64             `json:"version" jsonschema:"optimistic concurrency version"`
 	Limits    map[string]string `json:"limits" jsonschema:"limit name to amount, as a decimal string"`
@@ -102,6 +103,7 @@ func toOutput(acc domain.Account) getAccountOutput {
 	return getAccountOutput{
 		AccountID: acc.AccountID,
 		OrgID:     acc.OrgID,
+		ProgramID: acc.ProgramID,
 		Status:    string(acc.Status),
 		Version:   acc.Version,
 		Limits:    decimalMap(acc.Limits),

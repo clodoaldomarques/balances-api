@@ -21,6 +21,7 @@ func TestGetAccountTool(t *testing.T) {
 		account: domain.Account{
 			AccountID: 23052013,
 			OrgID:     "TN-12345678",
+			ProgramID: 401,
 			Limits: map[string]decimal.Decimal{
 				domain.MaxLimit:       decimal.NewFromInt(100),
 				domain.TotalLimit:     decimal.NewFromInt(100),
@@ -52,6 +53,7 @@ func TestGetAccountTool(t *testing.T) {
 	assert.JSONEq(t, `{
 		"account_id": 23052013,
 		"org_id": "TN-12345678",
+		"program_id": 401,
 		"status": "active",
 		"version": 1,
 		"limits": {"max_limit": "100", "total_limit": "100", "overdraft_limit": "50"},

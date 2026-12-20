@@ -452,7 +452,7 @@ This project demonstrates practical experience with:
 
 ## Versioning
 
-This repository follows Semantic Versioning. Releases are cut with `v*` tags; tag pushes build and publish the image `clodoaldomarques/balances-api:<version>`, while `main` publishes `latest`. The current release is `v2.0.0`, which consolidates the `/v1/balances` route versioning and adds the daily balance query endpoint moved from `balances-worker`; the OpenAPI contract uses the same version.
+This repository follows Semantic Versioning. Releases are cut with `v*` tags; tag pushes build and publish the image `clodoaldomarques/balances-api:<version>`, while `main` publishes `latest`. The current release is `v3.0.0`, which moves `program_id` to accounts, renames entry `tracking_id` to `correlation_id` and propagates account-derived `program_id` in `process_entry` events; the OpenAPI contract uses the same version.
 
 ## Design Decisions
 

@@ -83,9 +83,10 @@ func TestServiceWithInMemoryPorts(t *testing.T) {
 		pub := newInMemoryPublisher()
 		uc := NewService(repo, pub)
 		entry := domain.Entry{
-			TrackingID: "tracked-entry",
-			AccountID:  23052013,
-			OrgID:      "TN-12345678",
+			CorrelationID:  "tracked-entry",
+			ProcessingCode: "101",
+			AccountID:      23052013,
+			OrgID:          "TN-12345678",
 			Impacts: []domain.Impact{{
 				Balance:   domain.Available,
 				Operation: domain.Debit,
@@ -99,10 +100,14 @@ func TestServiceWithInMemoryPorts(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Len(t, repo.entries, 1)
-		assert.Equal(t, entry.TrackingID, repo.entries[0].TrackingID)
+		assert.Equal(t, entry.CorrelationID, repo.entries[0].CorrelationID)
+		assert.Equal(t, entry.ProcessingCode, repo.entries[0].ProcessingCode)
 		assert.Equal(t, decimal.NewFromInt(90), account.Balances[domain.Available])
 		require.Len(t, pub.events, 1)
 		assert.Equal(t, string(domain.PROCESS_ENTRY), pub.events[0].EventType())
+		event, ok := pub.events[0].(domain.ProcessEntryEvent)
+		require.True(t, ok)
+		assert.Equal(t, account.ProgramID, event.ProgramID)
 	})
 
 	t.Run("propagates repository errors", func(t *testing.T) {

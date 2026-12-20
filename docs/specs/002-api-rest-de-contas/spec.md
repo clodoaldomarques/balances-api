@@ -34,7 +34,7 @@ Como Sistema de Contas, quero enviar os saldos e limites iniciais, para que uma 
 
 **Cenários de aceitação**:
 
-1. **Dado** `POST /v1/balances/accounts`, **Quando** o corpo contém `account_id`, `org_id`, `limits` e `balances` válidos, **Então** o handler responde `201` com `PostAccountResponse`.
+1. **Dado** `POST /v1/balances/accounts`, **Quando** o corpo contém `account_id`, `org_id`, `program_id`, `limits` e `balances` válidos, **Então** o handler responde `201` com `PostAccountResponse`.
 2. **Dado** `PostAccountRequest.ToEntity()`, **Quando** convertido, **Então** preenche `CreatedAt`/`UpdatedAt` com `time.Now()`, `Status = Active` e `Version = 1`.
 3. **Dado** um corpo inválido para bind, **Quando** o handler processa, **Então** responde `400` com `code: "ERR0001"`.
 4. **Dado** um corpo que falha nas validações de domínio do DTO, **Quando** processado, **Então** responde `400` com `code: "ERR0002"`.
@@ -86,7 +86,7 @@ Como Sistema de Pagamentos, quero enviar um `Entry` com seus impactos, para que 
 
 **Cenários de aceitação**:
 
-1. **Dado** `POST /v1/balances/accounts/entries`, **Quando** `tracking_id`, `account_id`, `org_id` e `impacts` estão presentes, **Então** o DTO `PostEntryRequest` é convertido por `ToEntity()` com `CreatedAt = time.Now()`.
+1. **Dado** `POST /v1/balances/accounts/entries`, **Quando** `correlation_id`, `processing_code`, `account_id`, `org_id` e `impacts` estão presentes, **Então** o DTO `PostEntryRequest` é convertido por `ToEntity()` com `CreatedAt = time.Now()`; o `program_id` do evento vem da conta.
 2. **Dado** cada `PostImpactRequest`, **Quando** validado, **Então** `balance` deve estar entre `available`, `savings`, `blocked`, `operation` entre `CREDIT`/`DEBIT` e `rules` entre as três regras `consider_*`.
 3. **Dada** uma regra inválida em `rules`, **Quando** validada, **Então** responde `400` com `ERR0002` e mensagem `invalid consider: <regra>`.
 4. **Dado** saldo insuficiente, **Quando** o domínio retorna `ErrInsuficientBalance`, **Então** responde `400` com `ERR0003` e a mensagem do erro de domínio.

@@ -51,10 +51,10 @@ Como caso de uso, quero gravar contas e lançamentos com o esquema atual, para m
 **Cenários de aceitação**:
 
 1. **Dado** `mysqldb.Connect()`, **Quando** chamado, **Então** abre `sql.Open("mysql", DSN)` e executa `Ping`; em falha de ping, fecha a conexão e devolve o erro.
-2. **Dado** `SaveNewAccount`, **Quando** executado, **Então** usa `INSERT_ACCOUNT` com os oito campos `account_id`, `org_id`, `limits`, `balances`, `created_at`, `updated_at`, `status`, `version`.
+2. **Dado** `SaveNewAccount`, **Quando** executado, **Então** usa `INSERT_ACCOUNT` com os nove campos `account_id`, `org_id`, `program_id`, `limits`, `balances`, `created_at`, `updated_at`, `status`, `version`.
 3. **Dado** `UpdateExistingAccount`, **Quando** executado, **Então** usa `UPDATE_ACCOUNT` com `WHERE account_id = ? AND org_id = ?`.
 4. **Dado** `RetrieveAccountByID`, **Quando** executado, **Então** usa `SELECT_ACCOUNT` com a mesma chave composta e converte a linha com `toEntity()`.
-5. **Dado** `SaveEntryAndUpdateAccount`, **Quando** executado, **Então** inicia uma transação, insere em `entries` (`INSERT_ENTRIES`) e atualiza `accounts` (`UPDATE_ACCOUNT`) antes de `Commit`.
+5. **Dado** `SaveEntryAndUpdateAccount`, **Quando** executado, **Então** inicia uma transação, insere em `entries` (`INSERT_ENTRIES` com `correlation_id`, `processing_code`, `account_id`, `org_id`, `impacts`, `created_at`) e atualiza `accounts` (`UPDATE_ACCOUNT`) antes de `Commit`.
 6. **Dado** o schema, **Quando** o initContainer roda, **Então** cria `accounts`, `entries` e `daily_balances` com as colunas atuais do ConfigMap.
 7. **Dados** `limits`, `balances` e `impacts`, **Quando** gravados, **Então** são serializados como JSON via `commons.DecimalMap`/`encoding/json`.
 

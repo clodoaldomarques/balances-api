@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Balances API
-  version: 2.0.0
+  version: 3.0.0
   summary: Contas, limites e lançamentos de saldo por tenant.
   description: >-
     Contrato HTTP derivado dos handlers em internal/adapters/inbound/http/accounts
@@ -62,7 +62,8 @@ paths:
       description: >-
         Cria a conta para o tenant de x-tenant com status active e version 1.
         account_id é opcional; quando omitido, o servidor gera o identificador.
-        org_id, quando enviado, precisa ser igual ao x-tenant.
+        program_id identifica o programa ao qual a conta pertence. org_id, quando
+        enviado, precisa ser igual ao x-tenant.
       parameters:
         - $ref: '#/components/parameters/XTenant'
         - $ref: '#/components/parameters/CorrelationId'
@@ -75,6 +76,7 @@ paths:
             example:
               account_id: 123
               org_id: TN-12345678
+              program_id: 401
               limits:
                 max_limit: '1000.00'
                 total_limit: '500.00'
@@ -186,7 +188,8 @@ paths:
             schema:
               $ref: '#/components/schemas/EntryRequest'
             example:
-              tracking_id: 0f4d2b1a-6c3e-4d5f-8a9b-0c1d2e3f4a5b
+              correlation_id: 0f4d2b1a-6c3e-4d5f-8a9b-0c1d2e3f4a5b
+              processing_code: '201'
               account_id: 123
               org_id: TN-12345678
               impacts:
@@ -418,6 +421,7 @@ components:
     AccountRequest:
       type: object
       required:
+        - program_id
         - limits
         - balances
       properties:
@@ -430,6 +434,12 @@ components:
           type: string
           description: Precisa coincidir com x-tenant quando enviado.
           example: TN-12345678
+        program_id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Programa ao qual a conta pertence.
+          example: 401
         limits:
           $ref: '#/components/schemas/Limits'
         balances:
@@ -456,15 +466,20 @@ components:
     EntryRequest:
       type: object
       required:
-        - tracking_id
+        - correlation_id
+        - processing_code
         - account_id
         - org_id
         - impacts
       properties:
-        tracking_id:
+        correlation_id:
           type: string
           description: Identificador idempotente do lançamento.
           example: 0f4d2b1a-6c3e-4d5f-8a9b-0c1d2e3f4a5b
+        processing_code:
+          type: string
+          description: Código do processamento usado na configuração contábil.
+          example: '201'
         account_id:
           type: integer
           format: int64
@@ -515,6 +530,9 @@ components:
           format: int64
         org_id:
           type: string
+        program_id:
+          type: integer
+          format: int64
         limits:
           $ref: '#/components/schemas/Limits'
         balances:

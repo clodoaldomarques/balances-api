@@ -4,6 +4,7 @@
 class Account {
     + AccountID : int
 	+ OrgID : string
+	+ ProgramID : int
 	+ Limits : map[string]decimal
 	+ Availables : map[string]decimal
 	+ CreateAt : time
@@ -14,7 +15,8 @@ class Account {
 }
 
 class Entries{
-	+ TrackingID : string
+	+ CorrelationID : string
+	+ ProcessingCode : string
 	+ AccountID : int
 	+ OrgID : string
 	+ Impacts : []Impact

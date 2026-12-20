@@ -19,6 +19,7 @@ import (
 const validAccountBody = `{
 	"account_id": 1,
 	"org_id": "TN-12345678",
+	"program_id": 401,
 	"limits": {"max_limit": 100, "total_limit": 100, "overdraft_limit": 10},
 	"balances": {"available": 100, "savings": 0, "blocked": 0}
 }`
@@ -33,7 +34,7 @@ func TestCreateNewAccountUsesInjectedUseCase(t *testing.T) {
 		{
 			name:       "returns created account",
 			wantStatus: http.StatusCreated,
-			wantBody:   `{"account_id":1,"org_id":"TN-12345678","created_at":"0001-01-01T00:00:00Z","updated_at":"0001-01-01T00:00:00Z","status":"active","version":1}`,
+			wantBody:   `{"account_id":1,"org_id":"TN-12345678","program_id":401,"created_at":"0001-01-01T00:00:00Z","updated_at":"0001-01-01T00:00:00Z","status":"active","version":1}`,
 		},
 		{
 			name:       "maps use case error",
@@ -135,6 +136,7 @@ func (f *fakeUseCase) CreateNewAccount(ctx context.Context, a domain.Account) (d
 	return domain.Account{
 		AccountID: a.AccountID,
 		OrgID:     a.OrgID,
+		ProgramID: a.ProgramID,
 		Status:    domain.Active,
 		Version:   1,
 	}, nil

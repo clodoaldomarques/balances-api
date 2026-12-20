@@ -13,6 +13,7 @@ import (
 type Account struct {
 	AccountID int64              `json:"account_id"`
 	OrgID     string             `json:"org_id"`
+	ProgramID int64              `json:"program_id"`
 	Limits    commons.DecimalMap `json:"limits"`
 	Balances  commons.DecimalMap `json:"balances"`
 	CreatedAt time.Time          `json:"created_at"`
@@ -22,11 +23,12 @@ type Account struct {
 }
 
 type Entry struct {
-	TrackingID string    `json:"tracking_id"`
-	AccountID  int64     `json:"account_id"`
-	OrgID      string    `json:"org_id"`
-	Impacts    []byte    `json:"impacts"`
-	CreatedAt  time.Time `json:"created_at"`
+	CorrelationID  string    `json:"correlation_id"`
+	ProcessingCode string    `json:"processing_code"`
+	AccountID      int64     `json:"account_id"`
+	OrgID          string    `json:"org_id"`
+	Impacts        []byte    `json:"impacts"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 type Impact struct {
@@ -40,6 +42,7 @@ func (a Account) toEntity() accounts.Account {
 	return accounts.Account{
 		AccountID: a.AccountID,
 		OrgID:     a.OrgID,
+		ProgramID: a.ProgramID,
 		Limits:    a.Limits,
 		Balances:  a.Balances,
 		CreatedAt: a.CreatedAt,
@@ -53,6 +56,7 @@ func buildAccountTable(a accounts.Account) Account {
 	return Account{
 		AccountID: a.AccountID,
 		OrgID:     a.OrgID,
+		ProgramID: a.ProgramID,
 		Limits:    a.Limits,
 		Balances:  a.Balances,
 		CreatedAt: a.CreatedAt,
@@ -68,11 +72,12 @@ func buildEntriesTable(e accounts.Entry) (Entry, error) {
 		return Entry{}, err
 	}
 	return Entry{
-		TrackingID: e.TrackingID,
-		AccountID:  e.AccountID,
-		OrgID:      e.OrgID,
-		Impacts:    imps,
-		CreatedAt:  e.CreatedAt,
+		CorrelationID:  e.CorrelationID,
+		ProcessingCode: e.ProcessingCode,
+		AccountID:      e.AccountID,
+		OrgID:          e.OrgID,
+		Impacts:        imps,
+		CreatedAt:      e.CreatedAt,
 	}, nil
 }
 

@@ -10,10 +10,10 @@ import (
 )
 
 var (
-	INSERT_ACCOUNT = `insert into accounts (account_id, org_id, limits, balances, created_at, updated_at, status, version) values (?, ?, ?, ?, ?, ?, ?, ?)`
-	SELECT_ACCOUNT = `select account_id, org_id, limits, balances, created_at, updated_at, status, version from accounts where account_id = ? and org_id = ?`
+	INSERT_ACCOUNT = `insert into accounts (account_id, org_id, program_id, limits, balances, created_at, updated_at, status, version) values (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	SELECT_ACCOUNT = `select account_id, org_id, program_id, limits, balances, created_at, updated_at, status, version from accounts where account_id = ? and org_id = ?`
 	UPDATE_ACCOUNT = `update accounts set limits = ?, balances = ?, updated_at = ?, status = ?, version = ? where account_id = ? and org_id = ?`
-	INSERT_ENTRIES = `insert into entries (tracking_id, account_id, org_id, impacts, created_at) values (?, ?, ?, ?, ?)`
+	INSERT_ENTRIES = `insert into entries (correlation_id, processing_code, account_id, org_id, impacts, created_at) values (?, ?, ?, ?, ?, ?)`
 )
 
 var (
@@ -49,6 +49,7 @@ func (r Repository) SaveNewAccount(ctx context.Context, a accounts.Account) erro
 	_, err = statement.Exec(
 		acc.AccountID,
 		acc.OrgID,
+		acc.ProgramID,
 		acc.Limits,
 		acc.Balances,
 		acc.CreatedAt,
@@ -88,6 +89,7 @@ func (r Repository) RetrieveAccountByID(ctx context.Context, accountID int64, or
 	err := r.db.QueryRow(SELECT_ACCOUNT, accountID, orgID).Scan(
 		&acc.AccountID,
 		&acc.OrgID,
+		&acc.ProgramID,
 		&acc.Limits,
 		&acc.Balances,
 		&acc.CreatedAt,
@@ -123,7 +125,8 @@ func (r Repository) SaveEntryAndUpdateAccount(ctx context.Context, e accounts.En
 		return err
 	}
 	_, err = stat.Exec(
-		en.TrackingID,
+		en.CorrelationID,
+		en.ProcessingCode,
 		en.AccountID,
 		en.OrgID,
 		en.Impacts,

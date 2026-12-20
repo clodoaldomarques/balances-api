@@ -52,6 +52,7 @@ Saída estruturada:
 {
   "account_id": 23052013,
   "org_id": "TN-12345678",
+  "program_id": 401,
   "status": "active",
   "version": 1,
   "limits": { "max_limit": "100", "total_limit": "100", "overdraft_limit": "50" },
