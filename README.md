@@ -155,10 +155,9 @@ The application integrates with AWS services through the AWS SDK for Go.
 
 The messaging architecture uses:
 
-- Amazon SNS
-- Amazon SQS
+- Amazon SNS for event publication
 
-SNS is used for event publication while SQS provides asynchronous message consumption.
+SQS queues (created by `infra-local` in the lab) carry the published events to asynchronous workers such as `balances-worker` and `ledger-worker`.
 
 For local development, these integrations can be executed against LocalStack instead of requiring a real AWS account.
 
@@ -188,15 +187,16 @@ The local environment can therefore reproduce important parts of the distributed
 
 The application uses MySQL for persistence.
 
-Database schema evolution is managed through Flyway migrations.
-
-This allows database changes to be versioned together with the application and applied in a controlled and reproducible way.
+The current schema lives in `scripts/sql/init.sql` (Docker init and Kubernetes ConfigMap), and incremental changes are kept as versioned SQL files under `scripts/sql/migrations/`. There is no migration tool wired into the application lifecycle; apply the migration scripts to an existing database when upgrading across releases.
 
 ## Database Migrations
 
-Migration scripts are maintained as versioned SQL files.
+Migration scripts are maintained as versioned SQL files:
 
-The migration strategy allows:
+- `scripts/sql/migrations/001_entries_correlation_id_processing_code.sql` — renames `tracking_id` to `correlation_id` and adds `processing_code` on `entries`.
+- `scripts/sql/migrations/002_accounts_program_id.sql` — adds `program_id` on `accounts`.
+
+The migration approach allows:
 
 - Schema versioning
 - Reproducible database initialization
@@ -286,12 +286,10 @@ Contains infrastructure and deployment resources used by the project.
 
 ### Requirements
 
-- Go
-- Docker
-- Minikube
-- kubectl
-- Terraform
-- Flyway
+- Go 1.26.1+ (`go.mod`)
+- Docker / Docker Compose
+- Make
+- Optional: Minikube and kubectl for the Kubernetes lab, Terraform only for the reference infrastructure scripts
 
 ### Clone
 
@@ -350,7 +348,7 @@ The MySQL init script (`scripts/sql/init.sql`) creates the schema and seeds acco
 
 Use `make down` to stop everything and delete the LocalStack/MySQL volumes. `make run` runs the application on the host against the services exposed on `localhost`.
 
-> `go.mod` uses `replace github.com/clodoaldomarques/core-sdk => ../core-sdk` while the new `pkg/auth` package is not published. Both `make run` and the Docker build (via `additional_contexts`/`--build-context`) expect the sibling `core-sdk` checkout. Publish a new `core-sdk` tag and remove the `replace` before using this repository standalone.
+> `go.mod` still points to the sibling `core-sdk` checkout through `replace github.com/clodoaldomarques/core-sdk => ../core-sdk` for workspace development. `core-sdk` `v0.9.0` already publishes `pkg/auth`, so a standalone build can require that version (or newer) and drop the `replace`. Both `make run` and the Docker build (via `additional_contexts`/`--build-context`) expect the sibling checkout while the `replace` is present.
 
 ## Kubernetes Environment
 
@@ -417,16 +415,22 @@ This pattern provides asynchronous communication between services and reduces di
 | Technology | Purpose |
 |---|---|
 | Go | Backend service |
+| Echo | HTTP router and handlers |
+| core-sdk | Shared AWS, logging, tracing and tenant-isolation middleware |
 | AWS SDK for Go v2 | AWS integration |
 | Amazon SNS | Event publication |
 | Amazon SQS | Asynchronous messaging |
-| MySQL | Relational persistence |
-| Flyway | Database migrations |
+| Kong / JWT | Gateway authentication and trusted `x-tenant` injection |
+| MySQL | Relational persistence and `daily_balances` read model |
+| Versioned SQL migrations | Database schema evolution (`scripts/sql/migrations/`) |
+| MCP (Go SDK) | Read-only Model Context Protocol server (`get_account`) |
+| OpenTelemetry | Traces, metrics and structured logs |
+| OpenAPI | Machine-readable API contract |
 | Kubernetes | Container orchestration |
 | Minikube | Local Kubernetes environment |
-| Docker | Containerization |
+| Docker / Docker Compose | Containerization and standalone local stack |
 | LocalStack | Local AWS environment |
-| Terraform | Infrastructure as Code |
+| Terraform | Infrastructure as Code reference |
 
 ## Engineering Concepts
 
@@ -474,11 +478,11 @@ Infrastructure should be reproducible and version controlled just like applicati
 
 Terraform provides a declarative way to define the messaging infrastructure required by the application.
 
-### Why Flyway?
+### Why versioned SQL migrations?
 
 Database schema changes are part of the application's lifecycle.
 
-Flyway provides versioned migrations that allow database evolution to be tracked and reproduced consistently.
+Keeping SQL changes as versioned migration files (the same convention used by tools such as Flyway) allows database evolution to be reviewed, tracked and reproduced consistently, even though this repo applies them explicitly rather than embedding a migration tool.
 
 ## Cloud-Native Development
 
@@ -511,34 +515,25 @@ The result is a local environment capable of reproducing the main infrastructure
 
 ## Relationship with the Ledger Ecosystem
 
-Balances API can be considered one of the core services in the broader Ledger project ecosystem.
+Balances API is one of the core services in the broader Ledger project ecosystem.
 
 ```text
-                         ┌───────────────────┐
-                         │   Ledger Config   │
-                         └───────────────────┘
-                                  │
-                                  │
-                         ┌────────▼─────────┐
-                         │  Balances API    │
-                         │                  │
-                         │  Balance Domain  │
-                         └────────┬─────────┘
-                                  │
-                             Events
-                                  │
-                                  ▼
-                         ┌───────────────────┐
-                         │   Ledger Events   │
-                         └────────┬──────────┘
-                                  │
-                                  ▼
-                         ┌───────────────────┐
-                         │   Ledger Worker   │
-                         └───────────────────┘
+  Balances API ──events──▶ balances-sns-topic
+                                │
+              ┌─────────────────┴──────────────────┐
+              │ balances-sqs-queue                 │ balance-sqs-queue
+              ▼                                    │ (filter: process_entry)
+       Balances Worker                             ▼
+       (projects daily_balances            Ledger Worker
+        read model in MySQL)                       │ POST /v1/ledger/events
+              │                                    ▼
+              │ daily_balances            Ledger Events ──queries scripts──▶ Ledger Config
+              ▼                                    │
+         Balances API ──GET /v1/balances/daily     └──▶ events-sns-topic
+         (reads the read model)
 ```
 
-The projects can be used together to demonstrate a distributed architecture involving APIs, event publication, asynchronous processing and shared infrastructure.
+The projects can be used together to demonstrate a distributed architecture involving identity (Auth API), API gateway (Kong), APIs, event publication, asynchronous processing, shared libraries (`core-sdk`) and infrastructure (`infra-local`).
 
 ## Project Status
 
