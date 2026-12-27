@@ -21,14 +21,14 @@ type fakeRepository struct {
 	periodCalls int
 	seedCalls   int
 
-	gotAccountID int64
+	gotAccountID string
 	gotOrgID     string
 	gotInitial   time.Time
 	gotFinal     time.Time
 	gotSeedDate  time.Time
 }
 
-func (r *fakeRepository) RetrieveBalanceByPeriod(ctx context.Context, accountID int64, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error) {
+func (r *fakeRepository) RetrieveBalanceByPeriod(ctx context.Context, accountID string, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error) {
 	r.periodCalls++
 	r.gotAccountID = accountID
 	r.gotOrgID = orgID
@@ -37,7 +37,7 @@ func (r *fakeRepository) RetrieveBalanceByPeriod(ctx context.Context, accountID 
 	return r.periodRows, r.periodErr
 }
 
-func (r *fakeRepository) RetrieveLastBalanceBefore(ctx context.Context, accountID int64, orgID string, date time.Time) (domain.Balance, bool, error) {
+func (r *fakeRepository) RetrieveLastBalanceBefore(ctx context.Context, accountID string, orgID string, date time.Time) (domain.Balance, bool, error) {
 	r.seedCalls++
 	r.gotAccountID = accountID
 	r.gotOrgID = orgID
@@ -50,7 +50,7 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 		repo := &fakeRepository{
 			periodRows: []domain.Balance{{
 				Date:      time.Date(2024, 12, 5, 0, 0, 0, 0, time.UTC),
-				AccountID: 1234,
+				AccountID: "00000000-0000-4000-8000-000000000001",
 				OrgID:     "TN-Test",
 			}},
 		}
@@ -59,7 +59,7 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 
 		got, err := NewService(repo).RetrieveBalanceByPeriod(
 			context.Background(),
-			1234,
+			"00000000-0000-4000-8000-000000000001",
 			"TN-Test",
 			time.Date(2024, 12, 1, 18, 30, 0, 0, time.UTC),
 			time.Date(2024, 12, 5, 6, 0, 0, 0, time.UTC),
@@ -69,7 +69,7 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 		assert.Equal(t, repo.periodRows, got)
 		assert.Equal(t, wantInitial, repo.gotInitial)
 		assert.Equal(t, wantFinal, repo.gotFinal)
-		assert.Equal(t, int64(1234), repo.gotAccountID)
+		assert.Equal(t, "00000000-0000-4000-8000-000000000001", repo.gotAccountID)
 		assert.Equal(t, "TN-Test", repo.gotOrgID)
 		assert.Equal(t, wantInitial, repo.gotSeedDate)
 	})
@@ -79,7 +79,7 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 
 		got, err := NewService(repo).RetrieveBalanceByPeriod(
 			context.Background(),
-			1234,
+			"00000000-0000-4000-8000-000000000001",
 			"TN-Test",
 			time.Date(2024, 12, 6, 10, 0, 0, 0, time.UTC),
 			time.Date(2024, 12, 5, 23, 0, 0, 0, time.UTC),
@@ -96,21 +96,21 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 		to := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
 		first := domain.Balance{
 			Date:      time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     "TN-Test",
 			Balances:  map[string]decimal.Decimal{domain.AvailableBalance: decimal.NewFromInt(100)},
 			Version:   1,
 		}
 		second := domain.Balance{
 			Date:      time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     "TN-Test",
 			Balances:  map[string]decimal.Decimal{domain.AvailableBalance: decimal.NewFromInt(200)},
 			Version:   2,
 		}
 		repo := &fakeRepository{periodRows: []domain.Balance{second, first}}
 
-		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", from, to)
+		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", from, to)
 
 		require.NoError(t, err)
 		require.Len(t, got, 6)
@@ -129,14 +129,14 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 		to := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
 		first := domain.Balance{
 			Date:      time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     "TN-Test",
 			Balances:  map[string]decimal.Decimal{domain.AvailableBalance: decimal.NewFromInt(100)},
 			Version:   1,
 		}
 		repo := &fakeRepository{periodRows: []domain.Balance{first}}
 
-		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", from, to)
+		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", from, to)
 
 		require.NoError(t, err)
 		require.Len(t, got, 6)
@@ -149,28 +149,28 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 		to := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
 		seed := domain.Balance{
 			Date:      time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     "TN-Test",
 			Balances:  map[string]decimal.Decimal{domain.AvailableBalance: decimal.NewFromInt(50)},
 			Version:   7,
 		}
 		first := domain.Balance{
 			Date:      time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     "TN-Test",
 			Balances:  map[string]decimal.Decimal{domain.AvailableBalance: decimal.NewFromInt(100)},
 			Version:   8,
 		}
 		second := domain.Balance{
 			Date:      time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     "TN-Test",
 			Balances:  map[string]decimal.Decimal{domain.AvailableBalance: decimal.NewFromInt(200)},
 			Version:   9,
 		}
 		repo := &fakeRepository{periodRows: []domain.Balance{second, first}, seed: seed, seedFound: true}
 
-		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", from, to)
+		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", from, to)
 
 		require.NoError(t, err)
 		require.Len(t, got, 10)
@@ -188,14 +188,14 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 		to := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
 		seed := domain.Balance{
 			Date:      time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     "TN-Test",
 			Balances:  map[string]decimal.Decimal{domain.AvailableBalance: decimal.NewFromInt(50)},
 			Version:   7,
 		}
 		repo := &fakeRepository{seed: seed, seedFound: true}
 
-		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", from, to)
+		got, err := NewService(repo).RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", from, to)
 
 		require.NoError(t, err)
 		require.Len(t, got, 10)
@@ -212,7 +212,7 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 
 		got, err := NewService(repo).RetrieveBalanceByPeriod(
 			context.Background(),
-			1234,
+			"00000000-0000-4000-8000-000000000001",
 			"TN-Test",
 			time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
 			time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC),
@@ -227,7 +227,7 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 
 		got, err := NewService(repo).RetrieveBalanceByPeriod(
 			context.Background(),
-			1234,
+			"00000000-0000-4000-8000-000000000001",
 			"TN-Test",
 			time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
 			time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC),
@@ -242,7 +242,7 @@ func TestService_RetrieveBalanceByPeriod(t *testing.T) {
 
 		got, err := NewService(repo).RetrieveBalanceByPeriod(
 			context.Background(),
-			1234,
+			"00000000-0000-4000-8000-000000000001",
 			"TN-Test",
 			time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC),
 			time.Date(2024, 12, 5, 0, 0, 0, 0, time.UTC),

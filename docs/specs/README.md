@@ -1,6 +1,6 @@
 # Especificações do Balances API
 
-Specs geradas por **engenharia reversa** do código em `main` (commit de referência `16ba535`, 2026-11-22), com exceção da spec 005, que é prescritiva e foi **implementada** em 2026-11-22.
+Specs geradas por **engenharia reversa** do código em `main` (commit de referência `16ba535`, 2026-11-22), com exceção da spec 005, que é prescritiva e foi **implementada** em 2026-11-22, e da spec 006, prescritiva e **implementada** em 2026-12-27 (migração `account_id` para UUID).
 
 ## Estrutura
 
@@ -11,6 +11,7 @@ Specs geradas por **engenharia reversa** do código em `main` (commit de referê
 | `003-configuracao-e-infraestrutura/` | `config.New`, persistência MySQL, publicador SNS/SQS, Terraform, k8s, Docker e Makefile. |
 | `004-observabilidade-e-shutdown/` | Spans, middleware de log, OTLP, health e desligamento gracioso. |
 | `005-hexagonal-adapters/` | Bundle da spec 005: estado desejado, plano e tarefas executadas. Layout atual: `internal/core/**` e `internal/adapters/**`. |
+| [`006-account-id-uuid-breaking/`](006-account-id-uuid-breaking/) | Spec prescritiva (**implementada** em 2026-12-27): migração breaking de `account_id` de inteiro para UUID em todo o ecossistema (`balances-api`, workers, `ledger-events`, `infra-local`, docs externas). Plano em [`docs/plan/006-account-id-uuid-breaking/`](../plan/006-account-id-uuid-breaking/refinement.md). |
 | [`api/openapi.yaml`](../../api/openapi.yaml) | Contrato HTTP legível por máquina das rotas `/v1/balances/**` e health |
 | [`constitution.md`](constitution.md) | Regra de dependência hexagonal adotada e desvios registrados. |
 

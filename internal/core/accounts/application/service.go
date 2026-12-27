@@ -24,7 +24,7 @@ func NewService(r ports.AccountRepository, p ports.AccountEventPublisher) *Servi
 	}
 }
 
-func (s Service) GetAccount(ctx context.Context, accountID int64, orgID string) (domain.Account, error) {
+func (s Service) GetAccount(ctx context.Context, accountID string, orgID string) (domain.Account, error) {
 	span, ctx := tracer.NewSpanFromContext(ctx, "Service::GetAccount", map[string]any{"account_id": accountID})
 	defer span.End()
 
@@ -53,7 +53,7 @@ func (s Service) CreateNewAccount(ctx context.Context, a domain.Account) (domain
 	return a, nil
 }
 
-func (s Service) UpdateAccountLimits(ctx context.Context, accountID int64, orgID string, limits map[string]decimal.Decimal) (domain.Account, error) {
+func (s Service) UpdateAccountLimits(ctx context.Context, accountID string, orgID string, limits map[string]decimal.Decimal) (domain.Account, error) {
 	span, ctx := tracer.NewSpanFromContext(ctx, "Service::UpdateAccountLimits", map[string]any{"account_id": accountID})
 	defer span.End()
 
@@ -82,7 +82,7 @@ func (s Service) UpdateAccountLimits(ctx context.Context, accountID int64, orgID
 
 }
 
-func (s Service) UpdateAccountStatus(ctx context.Context, accountID int64, orgID string, status domain.Status) (domain.Account, error) {
+func (s Service) UpdateAccountStatus(ctx context.Context, accountID string, orgID string, status domain.Status) (domain.Account, error) {
 	span, ctx := tracer.NewSpanFromContext(ctx, "Service::UpdateAccountStatus", map[string]any{"account_id": accountID})
 	defer span.End()
 

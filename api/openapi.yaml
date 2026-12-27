@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Balances API
-  version: 3.0.0
+  version: 4.0.0
   summary: Contas, limites e lançamentos de saldo por tenant.
   description: >-
     Contrato HTTP derivado dos handlers em internal/adapters/inbound/http/accounts
@@ -61,9 +61,10 @@ paths:
       summary: Cria uma conta
       description: >-
         Cria a conta para o tenant de x-tenant com status active e version 1.
-        account_id é opcional; quando omitido, o servidor gera o identificador.
-        program_id identifica o programa ao qual a conta pertence. org_id, quando
-        enviado, precisa ser igual ao x-tenant.
+        account_id é obrigatório, deve ser um UUID canônico (aceito em
+        maiúsculas/minúsculas e normalizado para minúsculas) e não pode ser o
+        UUID nulo. program_id identifica o programa ao qual a conta pertence.
+        org_id, quando enviado, precisa ser igual ao x-tenant.
       parameters:
         - $ref: '#/components/parameters/XTenant'
         - $ref: '#/components/parameters/CorrelationId'
@@ -74,7 +75,7 @@ paths:
             schema:
               $ref: '#/components/schemas/AccountRequest'
             example:
-              account_id: 123
+              account_id: 00000000-0000-4000-8000-000000000001
               org_id: TN-12345678
               program_id: 401
               limits:
@@ -190,7 +191,7 @@ paths:
             example:
               correlation_id: 0f4d2b1a-6c3e-4d5f-8a9b-0c1d2e3f4a5b
               processing_code: '201'
-              account_id: 123
+              account_id: 00000000-0000-4000-8000-000000000001
               org_id: TN-12345678
               impacts:
                 - balance: available
@@ -237,12 +238,11 @@ paths:
         - name: account_id
           in: query
           required: true
-          description: Identificador numérico da conta.
+          description: Identificador UUID canônico da conta.
           schema:
-            type: integer
-            format: int64
-            minimum: 1
-          example: 1234
+            type: string
+            format: uuid
+          example: 00000000-0000-4000-8000-000000000001
         - name: from
           in: query
           required: true
@@ -269,7 +269,7 @@ paths:
               example:
                 data:
                   - date: '2026-12-05'
-                    account_id: 1234
+                    account_id: 00000000-0000-4000-8000-000000000001
                     org_id: TN-Test
                     balances:
                       available_balance: '100'
@@ -277,7 +277,7 @@ paths:
                       hold_funds: '0'
                     version: 1
                   - date: '2026-12-06'
-                    account_id: 1234
+                    account_id: 00000000-0000-4000-8000-000000000001
                     org_id: TN-Test
                     balances:
                       available_balance: '100'
@@ -340,10 +340,11 @@ components:
       name: accountID
       in: path
       required: true
+      description: Identificador UUID canônico da conta.
       schema:
-        type: integer
-        format: int64
-      example: 123
+        type: string
+        format: uuid
+      example: 00000000-0000-4000-8000-000000000001
   responses:
     BadRequest:
       description: Corpo inválido, regra de negócio violada ou conta inexistente
@@ -362,6 +363,11 @@ components:
               value:
                 code: ERR0002
                 error: 'invalid balance: cash'
+            invalidAccountID:
+              summary: account_id ausente ou inválido
+              value:
+                code: ERR0002
+                error: 'account_id must be a valid UUID'
             useCase:
               summary: Falha do caso de uso
               value:
@@ -421,15 +427,18 @@ components:
     AccountRequest:
       type: object
       required:
+        - account_id
         - program_id
         - limits
         - balances
       properties:
         account_id:
-          type: integer
-          format: int64
-          description: Quando omitido, o servidor gera o identificador.
-          example: 123
+          type: string
+          format: uuid
+          description: >-
+            UUID canônico da conta, obrigatório; aceito em maiúsculas/minúsculas
+            e normalizado para minúsculas. O UUID nulo é rejeitado.
+          example: 00000000-0000-4000-8000-000000000001
         org_id:
           type: string
           description: Precisa coincidir com x-tenant quando enviado.
@@ -481,9 +490,9 @@ components:
           description: Código do processamento usado na configuração contábil.
           example: '201'
         account_id:
-          type: integer
-          format: int64
-          example: 123
+          type: string
+          format: uuid
+          example: 00000000-0000-4000-8000-000000000001
         org_id:
           type: string
           description: Precisa coincidir com x-tenant.
@@ -526,8 +535,9 @@ components:
       type: object
       properties:
         account_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
+          example: 00000000-0000-4000-8000-000000000001
         org_id:
           type: string
         program_id:
@@ -576,9 +586,9 @@ components:
           format: date
           example: '2024-12-01'
         account_id:
-          type: integer
-          format: int64
-          example: 1234
+          type: string
+          format: uuid
+          example: 00000000-0000-4000-8000-000000000001
         org_id:
           type: string
           example: TN-Test

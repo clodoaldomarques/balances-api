@@ -15,11 +15,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const testAccountID = "00000000-0000-4000-8000-000000000001"
+
 func TestGetAccountTool(t *testing.T) {
 	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	uc := &fakeUseCase{
 		account: domain.Account{
-			AccountID: 23052013,
+			AccountID: testAccountID,
 			OrgID:     "TN-12345678",
 			ProgramID: 401,
 			Limits: map[string]decimal.Decimal{
@@ -42,7 +44,7 @@ func TestGetAccountTool(t *testing.T) {
 
 	result, err := session.CallTool(context.Background(), &mcpsdk.CallToolParams{
 		Name:      "get_account",
-		Arguments: map[string]any{"account_id": 23052013, "org_id": "TN-12345678"},
+		Arguments: map[string]any{"account_id": testAccountID, "org_id": "TN-12345678"},
 	})
 
 	require.NoError(t, err)
@@ -51,7 +53,7 @@ func TestGetAccountTool(t *testing.T) {
 	raw, err := json.Marshal(result.StructuredContent)
 	require.NoError(t, err)
 	assert.JSONEq(t, `{
-		"account_id": 23052013,
+		"account_id": "00000000-0000-4000-8000-000000000001",
 		"org_id": "TN-12345678",
 		"program_id": 401,
 		"status": "active",
@@ -62,8 +64,22 @@ func TestGetAccountTool(t *testing.T) {
 		"updated_at": "2026-01-02T03:04:05Z"
 	}`, string(raw))
 
-	assert.Equal(t, int64(23052013), uc.requestedAccountID)
+	assert.Equal(t, testAccountID, uc.requestedAccountID)
 	assert.Equal(t, "TN-12345678", uc.requestedOrgID)
+}
+
+func TestGetAccountToolNormalizesUppercaseAccountID(t *testing.T) {
+	uc := &fakeUseCase{account: domain.Account{AccountID: "6f1c3a52-9d1e-4f0b-8a5c-2b7e4c1d9f30", OrgID: "org", Status: domain.Active}}
+	session := connect(t, uc)
+
+	result, err := session.CallTool(context.Background(), &mcpsdk.CallToolParams{
+		Name:      "get_account",
+		Arguments: map[string]any{"account_id": "6F1C3A52-9D1E-4F0B-8A5C-2B7E4C1D9F30", "org_id": "org"},
+	})
+
+	require.NoError(t, err)
+	require.False(t, result.IsError)
+	assert.Equal(t, "6f1c3a52-9d1e-4f0b-8a5c-2b7e4c1d9f30", uc.requestedAccountID)
 }
 
 func TestGetAccountToolReportsUseCaseError(t *testing.T) {
@@ -72,7 +88,7 @@ func TestGetAccountToolReportsUseCaseError(t *testing.T) {
 
 	result, err := session.CallTool(context.Background(), &mcpsdk.CallToolParams{
 		Name:      "get_account",
-		Arguments: map[string]any{"account_id": 1, "org_id": "org"},
+		Arguments: map[string]any{"account_id": testAccountID, "org_id": "org"},
 	})
 
 	require.NoError(t, err)
@@ -81,17 +97,32 @@ func TestGetAccountToolReportsUseCaseError(t *testing.T) {
 }
 
 func TestGetAccountToolValidatesInputBeforeCallingUseCase(t *testing.T) {
-	uc := &fakeUseCase{}
-	session := connect(t, uc)
+	tests := []struct {
+		name string
+		args map[string]any
+	}{
+		{name: "malformed", args: map[string]any{"account_id": "abc", "org_id": "org"}},
+		{name: "numeric string", args: map[string]any{"account_id": "123", "org_id": "org"}},
+		{name: "numeric json", args: map[string]any{"account_id": 123, "org_id": "org"}},
+		{name: "nil uuid", args: map[string]any{"account_id": "00000000-0000-0000-0000-000000000000", "org_id": "org"}},
+		{name: "missing", args: map[string]any{"org_id": "org"}},
+	}
 
-	result, err := session.CallTool(context.Background(), &mcpsdk.CallToolParams{
-		Name:      "get_account",
-		Arguments: map[string]any{"account_id": 0, "org_id": "org"},
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			uc := &fakeUseCase{}
+			session := connect(t, uc)
 
-	require.NoError(t, err)
-	assert.True(t, result.IsError)
-	assert.Zero(t, uc.calls)
+			result, err := session.CallTool(context.Background(), &mcpsdk.CallToolParams{
+				Name:      "get_account",
+				Arguments: tt.args,
+			})
+
+			require.NoError(t, err)
+			assert.True(t, result.IsError)
+			assert.Zero(t, uc.calls)
+		})
+	}
 }
 
 func connect(t *testing.T, uc *fakeUseCase) *mcpsdk.ClientSession {
@@ -116,11 +147,11 @@ type fakeUseCase struct {
 	account            domain.Account
 	err                error
 	calls              int
-	requestedAccountID int64
+	requestedAccountID string
 	requestedOrgID     string
 }
 
-func (f *fakeUseCase) GetAccount(ctx context.Context, accountID int64, orgID string) (domain.Account, error) {
+func (f *fakeUseCase) GetAccount(ctx context.Context, accountID string, orgID string) (domain.Account, error) {
 	f.calls++
 	f.requestedAccountID = accountID
 	f.requestedOrgID = orgID
@@ -134,11 +165,11 @@ func (f *fakeUseCase) CreateNewAccount(ctx context.Context, a domain.Account) (d
 	return domain.Account{}, errors.New("not implemented by fake")
 }
 
-func (f *fakeUseCase) UpdateAccountLimits(ctx context.Context, accountID int64, orgID string, limits map[string]decimal.Decimal) (domain.Account, error) {
+func (f *fakeUseCase) UpdateAccountLimits(ctx context.Context, accountID string, orgID string, limits map[string]decimal.Decimal) (domain.Account, error) {
 	return domain.Account{}, errors.New("not implemented by fake")
 }
 
-func (f *fakeUseCase) UpdateAccountStatus(ctx context.Context, accountID int64, orgID string, status domain.Status) (domain.Account, error) {
+func (f *fakeUseCase) UpdateAccountStatus(ctx context.Context, accountID string, orgID string, status domain.Status) (domain.Account, error) {
 	return domain.Account{}, errors.New("not implemented by fake")
 }
 

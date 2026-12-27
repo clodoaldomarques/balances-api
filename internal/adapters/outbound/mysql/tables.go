@@ -11,7 +11,7 @@ import (
 )
 
 type Account struct {
-	AccountID int64              `json:"account_id"`
+	AccountID string             `json:"account_id"`
 	OrgID     string             `json:"org_id"`
 	ProgramID int64              `json:"program_id"`
 	Limits    commons.DecimalMap `json:"limits"`
@@ -25,7 +25,7 @@ type Account struct {
 type Entry struct {
 	CorrelationID  string    `json:"correlation_id"`
 	ProcessingCode string    `json:"processing_code"`
-	AccountID      int64     `json:"account_id"`
+	AccountID      string    `json:"account_id"`
 	OrgID          string    `json:"org_id"`
 	Impacts        []byte    `json:"impacts"`
 	CreatedAt      time.Time `json:"created_at"`

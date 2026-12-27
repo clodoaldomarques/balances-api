@@ -16,7 +16,7 @@ const (
 )
 
 type Account struct {
-	AccountID int64
+	AccountID string
 	OrgID     string
 	ProgramID int64
 	Limits    map[string]decimal.Decimal

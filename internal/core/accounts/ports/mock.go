@@ -36,21 +36,6 @@ func (m *MockAccountsUseCase) EXPECT() *MockAccountsUseCaseMockRecorder {
 	return m.recorder
 }
 
-// GetAccount mocks base method.
-func (m *MockAccountsUseCase) GetAccount(arg0 context.Context, arg1 int64, arg2 string) (domain.Account, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAccount", arg0, arg1, arg2)
-	ret0, _ := ret[0].(domain.Account)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetAccount indicates an expected call of GetAccount.
-func (mr *MockAccountsUseCaseMockRecorder) GetAccount(arg0, arg1, arg2 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccount", reflect.TypeOf((*MockAccountsUseCase)(nil).GetAccount), arg0, arg1, arg2)
-}
-
 // CreateNewAccount mocks base method.
 func (m *MockAccountsUseCase) CreateNewAccount(arg0 context.Context, arg1 domain.Account) (domain.Account, error) {
 	m.ctrl.T.Helper()
@@ -64,6 +49,21 @@ func (m *MockAccountsUseCase) CreateNewAccount(arg0 context.Context, arg1 domain
 func (mr *MockAccountsUseCaseMockRecorder) CreateNewAccount(arg0, arg1 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateNewAccount", reflect.TypeOf((*MockAccountsUseCase)(nil).CreateNewAccount), arg0, arg1)
+}
+
+// GetAccount mocks base method.
+func (m *MockAccountsUseCase) GetAccount(arg0 context.Context, arg1, arg2 string) (domain.Account, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAccount", arg0, arg1, arg2)
+	ret0, _ := ret[0].(domain.Account)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAccount indicates an expected call of GetAccount.
+func (mr *MockAccountsUseCaseMockRecorder) GetAccount(arg0, arg1, arg2 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAccount", reflect.TypeOf((*MockAccountsUseCase)(nil).GetAccount), arg0, arg1, arg2)
 }
 
 // ProcessEntry mocks base method.
@@ -82,7 +82,7 @@ func (mr *MockAccountsUseCaseMockRecorder) ProcessEntry(arg0, arg1 interface{}) 
 }
 
 // UpdateAccountLimits mocks base method.
-func (m *MockAccountsUseCase) UpdateAccountLimits(arg0 context.Context, arg1 int64, arg2 string, arg3 map[string]decimal.Decimal) (domain.Account, error) {
+func (m *MockAccountsUseCase) UpdateAccountLimits(arg0 context.Context, arg1, arg2 string, arg3 map[string]decimal.Decimal) (domain.Account, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateAccountLimits", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(domain.Account)
@@ -97,7 +97,7 @@ func (mr *MockAccountsUseCaseMockRecorder) UpdateAccountLimits(arg0, arg1, arg2,
 }
 
 // UpdateAccountStatus mocks base method.
-func (m *MockAccountsUseCase) UpdateAccountStatus(arg0 context.Context, arg1 int64, arg2 string, arg3 domain.Status) (domain.Account, error) {
+func (m *MockAccountsUseCase) UpdateAccountStatus(arg0 context.Context, arg1, arg2 string, arg3 domain.Status) (domain.Account, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateAccountStatus", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(domain.Account)
@@ -135,7 +135,7 @@ func (m *MockAccountRepository) EXPECT() *MockAccountRepositoryMockRecorder {
 }
 
 // RetrieveAccountByID mocks base method.
-func (m *MockAccountRepository) RetrieveAccountByID(arg0 context.Context, arg1 int64, arg2 string) (domain.Account, error) {
+func (m *MockAccountRepository) RetrieveAccountByID(arg0 context.Context, arg1, arg2 string) (domain.Account, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "RetrieveAccountByID", arg0, arg1, arg2)
 	ret0, _ := ret[0].(domain.Account)

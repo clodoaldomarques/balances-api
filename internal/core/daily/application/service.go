@@ -36,7 +36,7 @@ func NewService(r ports.DailyBalanceRepository) *Service {
 // there is no earlier balance, the series starts at the first stored row and
 // days before it are not synthesized, because there is nothing to carry
 // forward.
-func (s Service) RetrieveBalanceByPeriod(ctx context.Context, accountID int64, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error) {
+func (s Service) RetrieveBalanceByPeriod(ctx context.Context, accountID string, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error) {
 	initialDate = domain.Day(initialDate)
 	finalDate = domain.Day(finalDate)
 

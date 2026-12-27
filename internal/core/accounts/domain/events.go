@@ -22,7 +22,7 @@ var (
 )
 
 type CreateAccountEvent struct {
-	AccountID int64              `json:"account_id"`
+	AccountID string             `json:"account_id"`
 	OrgID     string             `json:"org_id"`
 	ProgramID int64              `json:"program_id"`
 	Limits    commons.DecimalMap `json:"limits"`
@@ -41,7 +41,7 @@ func (e CreateAccountEvent) EventData() any {
 }
 
 type UpdateAccountEvent struct {
-	AccountID int64              `json:"account_id"`
+	AccountID string             `json:"account_id"`
 	OrgID     string             `json:"org_id"`
 	ProgramID int64              `json:"program_id"`
 	Limits    commons.DecimalMap `json:"limits"`
@@ -60,7 +60,7 @@ func (e UpdateAccountEvent) EventData() any {
 }
 
 type ProcessEntryEvent struct {
-	AccountID      int64              `json:"account_id"`
+	AccountID      string             `json:"account_id"`
 	OrgID          string             `json:"org_id"`
 	CorrelationID  string             `json:"correlation_id"`
 	ProcessingCode string             `json:"processing_code"`

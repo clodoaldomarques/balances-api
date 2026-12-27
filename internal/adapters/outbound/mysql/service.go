@@ -84,7 +84,7 @@ func (r Repository) UpdateExistingAccount(ctx context.Context, a accounts.Accoun
 	}
 	return nil
 }
-func (r Repository) RetrieveAccountByID(ctx context.Context, accountID int64, orgID string) (accounts.Account, error) {
+func (r Repository) RetrieveAccountByID(ctx context.Context, accountID string, orgID string) (accounts.Account, error) {
 	var acc Account
 	err := r.db.QueryRow(SELECT_ACCOUNT, accountID, orgID).Scan(
 		&acc.AccountID,

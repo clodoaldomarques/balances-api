@@ -4,11 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
 	httpadapter "github.com/clodoaldomarques/balances-api/internal/adapters/inbound/http"
+	accountsdom "github.com/clodoaldomarques/balances-api/internal/core/accounts/domain"
 	dom "github.com/clodoaldomarques/balances-api/internal/core/daily/domain"
 	"github.com/clodoaldomarques/balances-api/internal/core/daily/ports"
 	"github.com/clodoaldomarques/core-sdk/pkg/auth"
@@ -75,18 +75,15 @@ func (h Handler) GetDailyBalances(c echo.Context) error {
 	return c.JSON(http.StatusOK, DailyBalancesResponse{Data: toResponse(balances)})
 }
 
-func parseAccountID(raw string) (int64, string, error) {
+func parseAccountID(raw string) (string, string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return 0, httpadapter.CodeValidation, errors.New("account_id is required")
+		return "", httpadapter.CodeValidation, errors.New("account_id is required")
 	}
 
-	accountID, err := strconv.ParseInt(raw, 10, 64)
+	accountID, err := accountsdom.ParseAccountID(raw)
 	if err != nil {
-		return 0, httpadapter.CodeInvalidRequest, errors.New("account_id must be an integer")
-	}
-	if accountID <= 0 {
-		return 0, httpadapter.CodeValidation, errors.New("account_id must be greater than zero")
+		return "", httpadapter.CodeInvalidRequest, err
 	}
 
 	return accountID, "", nil

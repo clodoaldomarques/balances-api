@@ -12,7 +12,7 @@ import (
 type AccountRepository interface {
 	SaveNewAccount(ctx context.Context, a domain.Account) error
 	UpdateExistingAccount(ctx context.Context, a domain.Account) error
-	RetrieveAccountByID(ctx context.Context, accountID int64, orgID string) (domain.Account, error)
+	RetrieveAccountByID(ctx context.Context, accountID string, orgID string) (domain.Account, error)
 	SaveEntryAndUpdateAccount(ctx context.Context, e domain.Entry, a domain.Account) error
 }
 

@@ -33,7 +33,7 @@ type stubQuery struct {
 	orgID string
 }
 
-func (s *stubQuery) RetrieveBalanceByPeriod(ctx context.Context, accountID int64, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error) {
+func (s *stubQuery) RetrieveBalanceByPeriod(ctx context.Context, accountID string, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error) {
 	s.orgID = orgID
 	return s.balances, s.err
 }
@@ -53,7 +53,7 @@ func TestHealthCheckUsesInjectedPort(t *testing.T) {
 func TestDailyBalancesRouteIsRegistered(t *testing.T) {
 	query := &stubQuery{balances: []domain.Balance{{
 		Date:      time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC),
-		AccountID: 1234,
+		AccountID: "00000000-0000-4000-8000-000000000001",
 		OrgID:     "TN-Test",
 		Balances: map[string]decimal.Decimal{
 			domain.AvailableBalance: decimal.NewFromInt(120),
@@ -66,7 +66,7 @@ func TestDailyBalancesRouteIsRegistered(t *testing.T) {
 
 	req := httptest.NewRequest(
 		http.MethodGet,
-		"/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05",
+		"/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-05",
 		nil,
 	)
 	req.Header.Set("x-tenant", "TN-Test")
@@ -79,7 +79,7 @@ func TestDailyBalancesRouteIsRegistered(t *testing.T) {
 	assert.JSONEq(t, `{
 		"data": [{
 			"date": "2024-12-01",
-			"account_id": 1234,
+			"account_id": "00000000-0000-4000-8000-000000000001",
 			"org_id": "TN-Test",
 			"balances": {
 				"available_balance": "120",
@@ -98,7 +98,7 @@ func TestDailyBalancesRouteRequiresTenant(t *testing.T) {
 	rec := httptest.NewRecorder()
 	s.ServeHTTP(rec, httptest.NewRequest(
 		http.MethodGet,
-		"/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05",
+		"/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-05",
 		nil,
 	))
 

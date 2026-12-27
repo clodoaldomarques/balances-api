@@ -24,29 +24,29 @@ func TestRepository_RetrieveBalanceByPeriod(t *testing.T) {
 		rows := sqlmock.NewRows([]string{"date", "account_id", "org_id", "balances", "version"}).
 			AddRow(
 				time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC),
-				int64(1234),
+				"00000000-0000-4000-8000-000000000001",
 				"TN-Test",
 				[]byte(`{"available_balance":120,"available_savings":30,"hold_funds":5}`),
 				int64(2),
 			).
 			AddRow(
 				time.Date(2024, 12, 5, 0, 0, 0, 0, time.UTC),
-				int64(1234),
+				"00000000-0000-4000-8000-000000000001",
 				"TN-Test",
 				[]byte(`{"available_balance":80,"available_savings":10,"hold_funds":0}`),
 				int64(3),
 			)
 
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_BALANCES_BY_PERIOD)).
-			WithArgs(int64(1234), "TN-Test", initialDate, finalDate).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate).
 			WillReturnRows(rows)
 
-		got, err := repo.RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", initialDate, finalDate)
+		got, err := repo.RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate)
 
 		require.NoError(t, err)
 		require.Len(t, got, 2)
 		assert.Equal(t, time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC), got[0].Date)
-		assert.Equal(t, int64(1234), got[0].AccountID)
+		assert.Equal(t, "00000000-0000-4000-8000-000000000001", got[0].AccountID)
 		assert.Equal(t, "TN-Test", got[0].OrgID)
 		assert.Equal(t, int64(2), got[0].Version)
 		assert.Equal(t, decimal.NewFromInt(120), got[0].Balances[domain.AvailableBalance])
@@ -59,10 +59,10 @@ func TestRepository_RetrieveBalanceByPeriod(t *testing.T) {
 	t.Run("returns an empty non-nil slice when there are no rows", func(t *testing.T) {
 		repo, mock := newTestRepository(t)
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_BALANCES_BY_PERIOD)).
-			WithArgs(int64(1234), "TN-Test", initialDate, finalDate).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate).
 			WillReturnRows(sqlmock.NewRows([]string{"date", "account_id", "org_id", "balances", "version"}))
 
-		got, err := repo.RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", initialDate, finalDate)
+		got, err := repo.RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate)
 
 		require.NoError(t, err)
 		require.NotNil(t, got)
@@ -73,10 +73,10 @@ func TestRepository_RetrieveBalanceByPeriod(t *testing.T) {
 	t.Run("propagates query errors", func(t *testing.T) {
 		repo, mock := newTestRepository(t)
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_BALANCES_BY_PERIOD)).
-			WithArgs(int64(1234), "TN-Test", initialDate, finalDate).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate).
 			WillReturnError(errors.New("database unavailable"))
 
-		got, err := repo.RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", initialDate, finalDate)
+		got, err := repo.RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate)
 
 		assert.Nil(t, got)
 		assert.EqualError(t, err, "database unavailable")
@@ -88,16 +88,16 @@ func TestRepository_RetrieveBalanceByPeriod(t *testing.T) {
 		rows := sqlmock.NewRows([]string{"date", "account_id", "org_id", "balances", "version"}).
 			AddRow(
 				time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC),
-				int64(1234),
+				"00000000-0000-4000-8000-000000000001",
 				"TN-Test",
 				int64(1),
 				int64(2),
 			)
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_BALANCES_BY_PERIOD)).
-			WithArgs(int64(1234), "TN-Test", initialDate, finalDate).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate).
 			WillReturnRows(rows)
 
-		got, err := repo.RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", initialDate, finalDate)
+		got, err := repo.RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate)
 
 		assert.Nil(t, got)
 		assert.ErrorContains(t, err, "unsupported type")
@@ -109,17 +109,17 @@ func TestRepository_RetrieveBalanceByPeriod(t *testing.T) {
 		rows := sqlmock.NewRows([]string{"date", "account_id", "org_id", "balances", "version"}).
 			AddRow(
 				time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC),
-				int64(1234),
+				"00000000-0000-4000-8000-000000000001",
 				"TN-Test",
 				[]byte(`{"available_balance":120}`),
 				int64(2),
 			).
 			RowError(0, errors.New("row read failed"))
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_BALANCES_BY_PERIOD)).
-			WithArgs(int64(1234), "TN-Test", initialDate, finalDate).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate).
 			WillReturnRows(rows)
 
-		got, err := repo.RetrieveBalanceByPeriod(context.Background(), 1234, "TN-Test", initialDate, finalDate)
+		got, err := repo.RetrieveBalanceByPeriod(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", initialDate, finalDate)
 
 		assert.Nil(t, got)
 		assert.EqualError(t, err, "row read failed")
@@ -135,22 +135,22 @@ func TestRepository_RetrieveLastBalanceBefore(t *testing.T) {
 		rows := sqlmock.NewRows([]string{"date", "account_id", "org_id", "balances", "version"}).
 			AddRow(
 				time.Date(2024, 11, 1, 0, 0, 0, 0, time.UTC),
-				int64(1234),
+				"00000000-0000-4000-8000-000000000001",
 				"TN-Test",
 				[]byte(`{"available_balance":50,"available_savings":10,"hold_funds":0}`),
 				int64(7),
 			)
 
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_LAST_BALANCE_BEFORE)).
-			WithArgs(int64(1234), "TN-Test", before).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", before).
 			WillReturnRows(rows)
 
-		got, found, err := repo.RetrieveLastBalanceBefore(context.Background(), 1234, "TN-Test", before)
+		got, found, err := repo.RetrieveLastBalanceBefore(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", before)
 
 		require.NoError(t, err)
 		require.True(t, found)
 		assert.Equal(t, time.Date(2024, 11, 1, 0, 0, 0, 0, time.UTC), got.Date)
-		assert.Equal(t, int64(1234), got.AccountID)
+		assert.Equal(t, "00000000-0000-4000-8000-000000000001", got.AccountID)
 		assert.Equal(t, "TN-Test", got.OrgID)
 		assert.Equal(t, int64(7), got.Version)
 		assert.Equal(t, decimal.NewFromInt(50), got.Balances[domain.AvailableBalance])
@@ -160,10 +160,10 @@ func TestRepository_RetrieveLastBalanceBefore(t *testing.T) {
 	t.Run("reports not found when there is no earlier balance", func(t *testing.T) {
 		repo, mock := newTestRepository(t)
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_LAST_BALANCE_BEFORE)).
-			WithArgs(int64(1234), "TN-Test", before).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", before).
 			WillReturnError(sql.ErrNoRows)
 
-		got, found, err := repo.RetrieveLastBalanceBefore(context.Background(), 1234, "TN-Test", before)
+		got, found, err := repo.RetrieveLastBalanceBefore(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", before)
 
 		require.NoError(t, err)
 		assert.False(t, found)
@@ -174,10 +174,10 @@ func TestRepository_RetrieveLastBalanceBefore(t *testing.T) {
 	t.Run("propagates query errors", func(t *testing.T) {
 		repo, mock := newTestRepository(t)
 		mock.ExpectQuery(regexp.QuoteMeta(SELECT_LAST_BALANCE_BEFORE)).
-			WithArgs(int64(1234), "TN-Test", before).
+			WithArgs("00000000-0000-4000-8000-000000000001", "TN-Test", before).
 			WillReturnError(errors.New("database unavailable"))
 
-		got, found, err := repo.RetrieveLastBalanceBefore(context.Background(), 1234, "TN-Test", before)
+		got, found, err := repo.RetrieveLastBalanceBefore(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-Test", before)
 
 		assert.False(t, found)
 		assert.Equal(t, domain.Balance{}, got)

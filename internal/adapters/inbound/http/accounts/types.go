@@ -25,7 +25,7 @@ type EntityRequest interface {
 }
 
 type PostAccountRequest struct {
-	AccountID int64                      `json:"account_id,omitempty"`
+	AccountID string                     `json:"account_id,omitempty"`
 	OrgID     string                     `json:"org_id,omitempty"`
 	ProgramID int64                      `json:"program_id" validate:"required"`
 	Limits    map[string]decimal.Decimal `json:"limits,omitempty"`
@@ -47,6 +47,9 @@ func (p PostAccountRequest) ToEntity() accounts.Account {
 }
 
 func (p PostAccountRequest) Validate() error {
+	if _, err := accounts.ParseAccountID(p.AccountID); err != nil {
+		return err
+	}
 	if p.ProgramID <= 0 {
 		return fmt.Errorf("program_id must be greater than zero")
 	}
@@ -76,7 +79,7 @@ func (p PostAccountRequest) Validate() error {
 }
 
 type PostAccountResponse struct {
-	AccountID int64                      `json:"account_id,omitempty"`
+	AccountID string                     `json:"account_id,omitempty"`
 	OrgID     string                     `json:"org_id,omitempty"`
 	ProgramID int64                      `json:"program_id,omitempty"`
 	Limits    map[string]decimal.Decimal `json:"limits,omitempty"`
@@ -132,7 +135,7 @@ func (p PutAccountStatusRequest) Validate() error {
 }
 
 type PutAccountResponse struct {
-	AccountID int64                      `json:"account_id,omitempty"`
+	AccountID string                     `json:"account_id,omitempty"`
 	OrgID     string                     `json:"org_id,omitempty"`
 	ProgramID int64                      `json:"program_id,omitempty"`
 	Limits    map[string]decimal.Decimal `json:"limits,omitempty"`
@@ -160,7 +163,7 @@ func AccountToPutAccountResponse(acc accounts.Account) PutAccountResponse {
 type PostEntryRequest struct {
 	CorrelationID  string              `json:"correlation_id" validate:"required"`
 	ProcessingCode string              `json:"processing_code" validate:"required"`
-	AccountID      int64               `json:"account_id" validate:"required"`
+	AccountID      string              `json:"account_id"`
 	OrgID          string              `json:"org_id" validate:"required"`
 	Impacts        []PostImpactRequest `json:"impacts" validate:"required"`
 }
@@ -177,6 +180,9 @@ func (p PostEntryRequest) ToEntity() accounts.Entry {
 }
 
 func (p PostEntryRequest) Validate() error {
+	if _, err := accounts.ParseAccountID(p.AccountID); err != nil {
+		return err
+	}
 	if strings.TrimSpace(p.CorrelationID) == "" {
 		return fmt.Errorf("correlation_id is required")
 	}

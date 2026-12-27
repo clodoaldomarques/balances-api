@@ -24,7 +24,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 		uc := &fakeUseCase{balances: []dom.Balance{
 			{
 				Date:      time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC),
-				AccountID: 1234,
+				AccountID: "00000000-0000-4000-8000-000000000001",
 				OrgID:     testTenant,
 				Balances: map[string]decimal.Decimal{
 					dom.AvailableBalance: decimal.RequireFromString("120.75"),
@@ -35,7 +35,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 			},
 			{
 				Date:      time.Date(2024, 12, 5, 0, 0, 0, 0, time.UTC),
-				AccountID: 1234,
+				AccountID: "00000000-0000-4000-8000-000000000001",
 				OrgID:     testTenant,
 				Balances: map[string]decimal.Decimal{
 					dom.AvailableBalance: decimal.RequireFromString("80.50"),
@@ -46,14 +46,14 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 			},
 		}}
 
-		rec := performRequest(t, uc, "/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05", testTenant)
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-05", testTenant)
 
 		require.Equal(t, http.StatusOK, rec.Code)
 		assert.JSONEq(t, `{
 			"data": [
 				{
 					"date": "2024-12-01",
-					"account_id": 1234,
+					"account_id": "00000000-0000-4000-8000-000000000001",
 					"org_id": "TN-Test",
 					"balances": {
 						"available_balance": "120.75",
@@ -64,7 +64,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 				},
 				{
 					"date": "2024-12-05",
-					"account_id": 1234,
+					"account_id": "00000000-0000-4000-8000-000000000001",
 					"org_id": "TN-Test",
 					"balances": {
 						"available_balance": "80.5",
@@ -77,7 +77,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 		}`, rec.Body.String())
 
 		assert.Equal(t, 1, uc.calls)
-		assert.Equal(t, int64(1234), uc.accountID)
+		assert.Equal(t, "00000000-0000-4000-8000-000000000001", uc.accountID)
 		assert.Equal(t, testTenant, uc.orgID)
 		assert.Equal(t, time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC), uc.initialDate)
 		assert.Equal(t, time.Date(2024, 12, 5, 0, 0, 0, 0, time.UTC), uc.finalDate)
@@ -86,16 +86,25 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 	t.Run("uses the tenant header instead of the query parameter", func(t *testing.T) {
 		uc := &fakeUseCase{}
 
-		rec := performRequest(t, uc, "/v1/balances/daily?account_id=1234&org_id=TN-Other&from=2024-12-01&to=2024-12-05", testTenant)
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&org_id=TN-Other&from=2024-12-01&to=2024-12-05", testTenant)
 
 		require.Equal(t, http.StatusOK, rec.Code)
 		assert.Equal(t, testTenant, uc.orgID)
 	})
 
+	t.Run("accepts uppercase account_id and normalizes it to lowercase", func(t *testing.T) {
+		uc := &fakeUseCase{}
+
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=6F1C3A52-9D1E-4F0B-8A5C-2B7E4C1D9F30&from=2024-12-01&to=2024-12-05", testTenant)
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Equal(t, "6f1c3a52-9d1e-4f0b-8a5c-2b7e4c1d9f30", uc.accountID)
+	})
+
 	t.Run("returns an empty non-nil list", func(t *testing.T) {
 		uc := &fakeUseCase{}
 
-		rec := performRequest(t, uc, "/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05", testTenant)
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-05", testTenant)
 
 		require.Equal(t, http.StatusOK, rec.Code)
 		assert.JSONEq(t, `{"data":[]}`, rec.Body.String())
@@ -105,7 +114,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 	t.Run("always exposes the canonical balance keys", func(t *testing.T) {
 		uc := &fakeUseCase{balances: []dom.Balance{{
 			Date:      time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC),
-			AccountID: 1234,
+			AccountID: "00000000-0000-4000-8000-000000000001",
 			OrgID:     testTenant,
 			Balances: map[string]decimal.Decimal{
 				dom.AvailableBalance: decimal.NewFromInt(10),
@@ -113,13 +122,13 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 			Version: 1,
 		}}}
 
-		rec := performRequest(t, uc, "/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-01", testTenant)
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-01", testTenant)
 
 		require.Equal(t, http.StatusOK, rec.Code)
 		assert.JSONEq(t, `{
 			"data": [{
 				"date": "2024-12-01",
-				"account_id": 1234,
+				"account_id": "00000000-0000-4000-8000-000000000001",
 				"org_id": "TN-Test",
 				"balances": {
 					"available_balance": "10",
@@ -134,7 +143,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 	t.Run("rejects a request without the trusted tenant", func(t *testing.T) {
 		uc := &fakeUseCase{}
 
-		rec := performRequest(t, uc, "/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05", "")
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-05", "")
 
 		require.Equal(t, http.StatusUnauthorized, rec.Code)
 		var body httpadapter.ErrorResponse
@@ -155,38 +164,48 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 				code:   httpadapter.CodeValidation,
 			},
 			{
-				name:   "non numeric account_id",
+				name:   "empty account_id",
+				target: "/v1/balances/daily?account_id=&from=2024-12-01&to=2024-12-05",
+				code:   httpadapter.CodeValidation,
+			},
+			{
+				name:   "malformed account_id",
 				target: "/v1/balances/daily?account_id=abc&from=2024-12-01&to=2024-12-05",
 				code:   httpadapter.CodeInvalidRequest,
 			},
 			{
-				name:   "zero account_id",
+				name:   "numeric account_id",
 				target: "/v1/balances/daily?account_id=0&from=2024-12-01&to=2024-12-05",
-				code:   httpadapter.CodeValidation,
+				code:   httpadapter.CodeInvalidRequest,
 			},
 			{
-				name:   "negative account_id",
+				name:   "negative numeric account_id",
 				target: "/v1/balances/daily?account_id=-1&from=2024-12-01&to=2024-12-05",
-				code:   httpadapter.CodeValidation,
+				code:   httpadapter.CodeInvalidRequest,
+			},
+			{
+				name:   "nil account_id",
+				target: "/v1/balances/daily?account_id=00000000-0000-0000-0000-000000000000&from=2024-12-01&to=2024-12-05",
+				code:   httpadapter.CodeInvalidRequest,
 			},
 			{
 				name:   "missing from",
-				target: "/v1/balances/daily?account_id=1234&to=2024-12-05",
+				target: "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&to=2024-12-05",
 				code:   httpadapter.CodeValidation,
 			},
 			{
 				name:   "invalid from",
-				target: "/v1/balances/daily?account_id=1234&from=2024-13-01&to=2024-12-05",
+				target: "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-13-01&to=2024-12-05",
 				code:   httpadapter.CodeValidation,
 			},
 			{
 				name:   "missing to",
-				target: "/v1/balances/daily?account_id=1234&from=2024-12-01",
+				target: "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01",
 				code:   httpadapter.CodeValidation,
 			},
 			{
 				name:   "invalid to",
-				target: "/v1/balances/daily?account_id=1234&from=2024-12-01&to=05-12-2024",
+				target: "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=05-12-2024",
 				code:   httpadapter.CodeValidation,
 			},
 		}
@@ -209,7 +228,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 	t.Run("maps an inverted period to bad request", func(t *testing.T) {
 		uc := &fakeUseCase{err: dom.ErrInvalidPeriod}
 
-		rec := performRequest(t, uc, "/v1/balances/daily?account_id=1234&from=2024-12-06&to=2024-12-05", testTenant)
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-06&to=2024-12-05", testTenant)
 
 		require.Equal(t, http.StatusBadRequest, rec.Code)
 		var body httpadapter.ErrorResponse
@@ -222,7 +241,7 @@ func TestHandler_GetDailyBalances(t *testing.T) {
 	t.Run("hides unexpected errors and keeps a generic message", func(t *testing.T) {
 		uc := &fakeUseCase{err: errors.New("database unavailable")}
 
-		rec := performRequest(t, uc, "/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05", testTenant)
+		rec := performRequest(t, uc, "/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-05", testTenant)
 
 		require.Equal(t, http.StatusInternalServerError, rec.Code)
 		assert.JSONEq(t, `{"code":"ERR0003","error":"internal server error"}`, rec.Body.String())
@@ -251,13 +270,13 @@ type fakeUseCase struct {
 	err      error
 
 	calls       int
-	accountID   int64
+	accountID   string
 	orgID       string
 	initialDate time.Time
 	finalDate   time.Time
 }
 
-func (f *fakeUseCase) RetrieveBalanceByPeriod(ctx context.Context, accountID int64, orgID string, initialDate, finalDate time.Time) ([]dom.Balance, error) {
+func (f *fakeUseCase) RetrieveBalanceByPeriod(ctx context.Context, accountID string, orgID string, initialDate, finalDate time.Time) ([]dom.Balance, error) {
 	f.calls++
 	f.accountID = accountID
 	f.orgID = orgID

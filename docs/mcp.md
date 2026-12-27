@@ -43,14 +43,14 @@ core.
 
 | Campo | Tipo | Obrigatório | Descrição |
 |---|---|---|---|
-| `account_id` | inteiro | sim | identificador numérico da conta (> 0) |
+| `account_id` | string UUID | sim | identificador UUID canônico da conta (aceito em maiúsculas/minúsculas, normalizado para minúsculas; UUID nulo rejeitado) |
 | `org_id` | string | sim | organização dona da conta |
 
 Saída estruturada:
 
 ```json
 {
-  "account_id": 23052013,
+  "account_id": "00000000-0000-4000-8000-000000000001",
   "org_id": "TN-12345678",
   "program_id": 401,
   "status": "active",
@@ -63,7 +63,10 @@ Saída estruturada:
 ```
 
 Valores monetários são strings decimais, para não perder precisão no trânsito
-JSON. A ferramenta é marcada com `readOnlyHint: true` e `openWorldHint: false`.
+JSON. Valores inválidos, nulos, numéricos ou ausentes de `account_id` retornam
+erro da ferramenta (`isError: true`) sem chamar o caso de uso. A ferramenta é
+marcada com `readOnlyHint: true` e `openWorldHint: false`; o servidor continua
+somente-leitura, stateless e sem autenticação própria.
 
 ## Como testar
 
@@ -86,11 +89,11 @@ make mcp-smoke
 
 O script (`scripts/mcp-smoke-test.sh`) usa `curl` + `jq` para executar uma
 sessão MCP completa — `initialize`, `tools/list` e `tools/call` — e valida a
-conta semeada em `scripts/sql/init.sql` (`1` / `org-1`). Ele aceita endpoint,
+conta semeada em `scripts/sql/init.sql` (`00000000-0000-4000-8000-000000000001` / `org-1`). Ele aceita endpoint,
 conta e organização por variável de ambiente:
 
 ```bash
-MCP_URL=http://localhost:5002/mcp ACCOUNT_ID=1 ORG_ID=org-1 make mcp-smoke
+MCP_URL=http://localhost:5002/mcp ACCOUNT_ID=00000000-0000-4000-8000-000000000001 ORG_ID=org-1 make mcp-smoke
 ```
 
 ### Com um cliente MCP
@@ -146,7 +149,7 @@ defer session.Close()
 
 res, err := session.CallTool(ctx, &mcp.CallToolParams{
 	Name:      "get_account",
-	Arguments: map[string]any{"account_id": 23052013, "org_id": "TN-12345678"},
+	Arguments: map[string]any{"account_id": "00000000-0000-4000-8000-000000000001", "org_id": "TN-12345678"},
 })
 ```
 

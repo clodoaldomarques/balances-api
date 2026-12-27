@@ -9,5 +9,5 @@ import (
 
 // RetrieveBalanceByPeriodUseCase is the driving port for daily balance queries.
 type RetrieveBalanceByPeriodUseCase interface {
-	RetrieveBalanceByPeriod(ctx context.Context, accountID int64, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error)
+	RetrieveBalanceByPeriod(ctx context.Context, accountID string, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error)
 }

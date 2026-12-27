@@ -97,7 +97,7 @@ func TestService_UpdateAccountLimits(t *testing.T) {
 	tests := []struct {
 		name  string
 		setup func(ctrl *gomock.Controller) *Service
-		args  func() (int64, string, map[string]decimal.Decimal)
+		args  func() (string, string, map[string]decimal.Decimal)
 		want  func(t *testing.T, acc domain.Account, e error)
 	}{
 		{
@@ -105,15 +105,15 @@ func TestService_UpdateAccountLimits(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 				rep.EXPECT().UpdateExistingAccount(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
 				return NewService(rep, pub)
 			},
-			args: func() (int64, string, map[string]decimal.Decimal) {
-				return int64(230513), "TN-12345678", map[string]decimal.Decimal{
+			args: func() (string, string, map[string]decimal.Decimal) {
+				return "00000000-0000-4000-8000-000000000001", "TN-12345678", map[string]decimal.Decimal{
 					domain.MaxLimit: decimal.NewFromInt(150),
 				}
 			},
@@ -126,14 +126,14 @@ func TestService_UpdateAccountLimits(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := domain.Account{}
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, errors.New("domain.Account not found")).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, errors.New("domain.Account not found")).Times(1)
 
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
 				return NewService(rep, pub)
 			},
-			args: func() (int64, string, map[string]decimal.Decimal) {
-				return int64(230513), "TN-12345678", map[string]decimal.Decimal{
+			args: func() (string, string, map[string]decimal.Decimal) {
+				return "00000000-0000-4000-8000-000000000001", "TN-12345678", map[string]decimal.Decimal{
 					domain.MaxLimit: decimal.NewFromInt(150),
 				}
 			},
@@ -147,14 +147,14 @@ func TestService_UpdateAccountLimits(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
 				return NewService(rep, pub)
 			},
-			args: func() (int64, string, map[string]decimal.Decimal) {
-				return int64(230513), "TN-12345678", map[string]decimal.Decimal{
+			args: func() (string, string, map[string]decimal.Decimal) {
+				return "00000000-0000-4000-8000-000000000001", "TN-12345678", map[string]decimal.Decimal{
 					domain.TotalLimit: decimal.NewFromInt(150),
 				}
 			},
@@ -168,15 +168,15 @@ func TestService_UpdateAccountLimits(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 				rep.EXPECT().UpdateExistingAccount(gomock.Any(), gomock.Any()).Return(errors.New("error on update account")).Times(1)
 
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
 				return NewService(rep, pub)
 			},
-			args: func() (int64, string, map[string]decimal.Decimal) {
-				return int64(230513), "TN-12345678", map[string]decimal.Decimal{
+			args: func() (string, string, map[string]decimal.Decimal) {
+				return "00000000-0000-4000-8000-000000000001", "TN-12345678", map[string]decimal.Decimal{
 					domain.MaxLimit: decimal.NewFromInt(150),
 				}
 			},
@@ -202,7 +202,7 @@ func TestService_UpdateAccountStatus(t *testing.T) {
 	tests := []struct {
 		name  string
 		setup func(ctrl *gomock.Controller) *Service
-		args  func() (int64, string, domain.Status)
+		args  func() (string, string, domain.Status)
 		want  func(t *testing.T, acc domain.Account, e error)
 	}{
 		{
@@ -210,15 +210,15 @@ func TestService_UpdateAccountStatus(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 				rep.EXPECT().UpdateExistingAccount(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).Times(1)
 				return NewService(rep, pub)
 			},
-			args: func() (int64, string, domain.Status) {
-				return int64(230513), "TN-12345678", domain.Inative
+			args: func() (string, string, domain.Status) {
+				return "00000000-0000-4000-8000-000000000001", "TN-12345678", domain.Inative
 			},
 			want: func(t *testing.T, acc domain.Account, e error) {
 				assert.Nil(t, e)
@@ -229,12 +229,12 @@ func TestService_UpdateAccountStatus(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := domain.Account{}
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, errors.New("account not found")).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, errors.New("account not found")).Times(1)
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				return NewService(rep, pub)
 			},
-			args: func() (int64, string, domain.Status) {
-				return int64(230513), "TN-12345678", domain.Inative
+			args: func() (string, string, domain.Status) {
+				return "00000000-0000-4000-8000-000000000001", "TN-12345678", domain.Inative
 			},
 			want: func(t *testing.T, acc domain.Account, e error) {
 				assert.NotNil(t, e)
@@ -246,13 +246,13 @@ func TestService_UpdateAccountStatus(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 				rep.EXPECT().UpdateExistingAccount(gomock.Any(), gomock.Any()).Return(errors.New("account update failed")).Times(1)
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				return NewService(rep, pub)
 			},
-			args: func() (int64, string, domain.Status) {
-				return int64(230513), "TN-12345678", domain.Inative
+			args: func() (string, string, domain.Status) {
+				return "00000000-0000-4000-8000-000000000001", "TN-12345678", domain.Inative
 			},
 			want: func(t *testing.T, acc domain.Account, e error) {
 				assert.NotNil(t, e)
@@ -283,7 +283,7 @@ func TestService_ProcessEntry(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 				rep.EXPECT().SaveEntryAndUpdateAccount(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(1)
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
@@ -300,7 +300,7 @@ func TestService_ProcessEntry(t *testing.T) {
 			name: "when account not found",
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(domain.Account{}, errors.New("account not found")).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(domain.Account{}, errors.New("account not found")).Times(1)
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
 				return NewService(rep, pub)
@@ -318,7 +318,7 @@ func TestService_ProcessEntry(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 				rep.EXPECT().SaveEntryAndUpdateAccount(gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("illegal operation")).Times(1)
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
@@ -337,7 +337,7 @@ func TestService_ProcessEntry(t *testing.T) {
 			setup: func(ctrl *gomock.Controller) *Service {
 				rep := ports.NewMockAccountRepository(ctrl)
 				acc := buildAccount()
-				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq(int64(230513)), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
+				rep.EXPECT().RetrieveAccountByID(gomock.Any(), gomock.Eq("00000000-0000-4000-8000-000000000001"), gomock.Eq("TN-12345678")).Return(acc, nil).Times(1)
 				pub := ports.NewMockAccountEventPublisher(ctrl)
 				pub.EXPECT().Emit(gomock.Any(), gomock.Any()).AnyTimes()
 				return NewService(rep, pub)
@@ -365,7 +365,7 @@ func buildEntry(amount decimal.Decimal) domain.Entry {
 	return domain.Entry{
 		CorrelationID:  uuid.NewString(),
 		ProcessingCode: "101",
-		AccountID:      int64(230513),
+		AccountID:      "00000000-0000-4000-8000-000000000001",
 		OrgID:          "TN-12345678",
 		Impacts: []domain.Impact{
 			{
@@ -398,10 +398,10 @@ func TestService_GetAccount(t *testing.T) {
 
 		want := buildAccount()
 		rep := ports.NewMockAccountRepository(ctrl)
-		rep.EXPECT().RetrieveAccountByID(gomock.Any(), int64(23052013), "TN-12345678").Return(want, nil).Times(1)
+		rep.EXPECT().RetrieveAccountByID(gomock.Any(), "00000000-0000-4000-8000-000000000001", "TN-12345678").Return(want, nil).Times(1)
 		pub := ports.NewMockAccountEventPublisher(ctrl)
 
-		got, err := NewService(rep, pub).GetAccount(context.Background(), 23052013, "TN-12345678")
+		got, err := NewService(rep, pub).GetAccount(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-12345678")
 
 		assert.NoError(t, err)
 		assert.Equal(t, want, got)
@@ -412,10 +412,10 @@ func TestService_GetAccount(t *testing.T) {
 		defer ctrl.Finish()
 
 		rep := ports.NewMockAccountRepository(ctrl)
-		rep.EXPECT().RetrieveAccountByID(gomock.Any(), int64(23052013), "TN-12345678").Return(domain.Account{}, errors.New("repository unavailable")).Times(1)
+		rep.EXPECT().RetrieveAccountByID(gomock.Any(), "00000000-0000-4000-8000-000000000001", "TN-12345678").Return(domain.Account{}, errors.New("repository unavailable")).Times(1)
 		pub := ports.NewMockAccountEventPublisher(ctrl)
 
-		_, err := NewService(rep, pub).GetAccount(context.Background(), 23052013, "TN-12345678")
+		_, err := NewService(rep, pub).GetAccount(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-12345678")
 
 		assert.EqualError(t, err, "repository unavailable")
 	})
@@ -423,7 +423,7 @@ func TestService_GetAccount(t *testing.T) {
 
 func buildAccount() domain.Account {
 	return domain.Account{
-		AccountID: int64(23052013),
+		AccountID: "00000000-0000-4000-8000-000000000001",
 		OrgID:     "TN-12345678",
 		ProgramID: 401,
 		Limits: map[string]decimal.Decimal{

@@ -1,8 +1,12 @@
 @startuml 03 - C4 - Domain Diagram
+' owner: spec 006-account-id-uuid-breaking (FR-019) + platform.md
+' source: internal/core/accounts/domain/, internal/core/daily/domain/, scripts/sql/init.sql
+' revisado: 2026-12-27 (spec 006)
+
 
 
 class Account {
-    + AccountID : int
+    + AccountID : string
 	+ OrgID : string
 	+ ProgramID : int
 	+ Limits : map[string]decimal
@@ -17,7 +21,7 @@ class Account {
 class Entries{
 	+ CorrelationID : string
 	+ ProcessingCode : string
-	+ AccountID : int
+	+ AccountID : string
 	+ OrgID : string
 	+ Impacts : []Impact
 	+ CreateAt : time
