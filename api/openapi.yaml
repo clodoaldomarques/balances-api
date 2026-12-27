@@ -357,7 +357,7 @@ components:
               summary: JSON inválido
               value:
                 code: ERR0001
-                error: 'json: cannot unmarshal string into Go struct field'
+                error: 'unexpected end of JSON input'
             validation:
               summary: Validação do DTO
               value:
