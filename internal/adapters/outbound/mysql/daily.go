@@ -22,7 +22,7 @@ var _ dailyports.DailyBalanceRepository = (*Repository)(nil)
 // DailyBalance is the MySQL representation of a daily_balances row.
 type DailyBalance struct {
 	Date      time.Time          `json:"date"`
-	AccountID int64              `json:"account_id"`
+	AccountID string             `json:"account_id"`
 	OrgID     string             `json:"org_id"`
 	Balances  commons.DecimalMap `json:"balances"`
 	Version   int64              `json:"version"`
@@ -38,7 +38,7 @@ func (b DailyBalance) toDailyEntity() daily.Balance {
 	}
 }
 
-func (r Repository) RetrieveLastBalanceBefore(ctx context.Context, accountID int64, orgID string, date time.Time) (daily.Balance, bool, error) {
+func (r Repository) RetrieveLastBalanceBefore(ctx context.Context, accountID string, orgID string, date time.Time) (daily.Balance, bool, error) {
 	var b DailyBalance
 	err := r.db.QueryRowContext(ctx, SELECT_LAST_BALANCE_BEFORE, accountID, orgID, date).Scan(
 		&b.Date,
@@ -64,7 +64,7 @@ func (r Repository) RetrieveLastBalanceBefore(ctx context.Context, accountID int
 	return b.toDailyEntity(), true, nil
 }
 
-func (r Repository) RetrieveBalanceByPeriod(ctx context.Context, accountID int64, orgID string, initialDate, finalDate time.Time) ([]daily.Balance, error) {
+func (r Repository) RetrieveBalanceByPeriod(ctx context.Context, accountID string, orgID string, initialDate, finalDate time.Time) ([]daily.Balance, error) {
 	rows, err := r.db.QueryContext(ctx, SELECT_BALANCES_BY_PERIOD, accountID, orgID, initialDate, finalDate)
 	if err != nil {
 		logger.Error(ctx, "error on retrieve balances by period", logger.Fields{

@@ -36,7 +36,7 @@ func New(uc ports.AccountsUseCase) *mcpsdk.Server {
 	mcpsdk.AddTool(s, &mcpsdk.Tool{
 		Name:  "get_account",
 		Title: "Get account",
-		Description: "Retrieves one balance account by its numeric identifier and organization. " +
+		Description: "Retrieves one balance account by its UUID identifier and organization. " +
 			"Read-only: it never changes balances, limits or status. " +
 			"Use it before suggesting any financial operation.",
 		Annotations: &mcpsdk.ToolAnnotations{
@@ -67,12 +67,12 @@ type handler struct {
 // production deployment the organization must come from the authenticated
 // principal carried by the request, never from the model's arguments.
 type getAccountInput struct {
-	AccountID int64  `json:"account_id" jsonschema:"numeric account identifier"`
+	AccountID string `json:"account_id" jsonschema:"canonical UUID account identifier"`
 	OrgID     string `json:"org_id" jsonschema:"organization that owns the account"`
 }
 
 type getAccountOutput struct {
-	AccountID int64             `json:"account_id" jsonschema:"numeric account identifier"`
+	AccountID string            `json:"account_id" jsonschema:"canonical UUID account identifier"`
 	OrgID     string            `json:"org_id" jsonschema:"organization that owns the account"`
 	ProgramID int64             `json:"program_id" jsonschema:"program that owns the account"`
 	Status    string            `json:"status" jsonschema:"account status: active, only_credit, only_debit or inactive"`
@@ -84,14 +84,15 @@ type getAccountOutput struct {
 }
 
 func (h *handler) getAccount(ctx context.Context, _ *mcpsdk.CallToolRequest, in getAccountInput) (*mcpsdk.CallToolResult, getAccountOutput, error) {
-	if in.AccountID <= 0 {
-		return nil, getAccountOutput{}, fmt.Errorf("account_id must be greater than zero")
+	accountID, err := domain.ParseAccountID(in.AccountID)
+	if err != nil {
+		return nil, getAccountOutput{}, err
 	}
 	if in.OrgID == "" {
 		return nil, getAccountOutput{}, fmt.Errorf("org_id is required")
 	}
 
-	acc, err := h.uc.GetAccount(ctx, in.AccountID, in.OrgID)
+	acc, err := h.uc.GetAccount(ctx, accountID, in.OrgID)
 	if err != nil {
 		return nil, getAccountOutput{}, fmt.Errorf("could not retrieve account: %w", err)
 	}

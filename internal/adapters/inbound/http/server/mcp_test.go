@@ -20,7 +20,7 @@ import (
 // API and reached by a real MCP client.
 func TestMCPEndpointIsMounted(t *testing.T) {
 	uc := &fakeUseCase{account: domain.Account{
-		AccountID: 1,
+		AccountID: "00000000-0000-4000-8000-000000000001",
 		OrgID:     "org",
 		ProgramID: 401,
 		Limits:    map[string]decimal.Decimal{domain.MaxLimit: decimal.NewFromInt(100)},
@@ -50,7 +50,7 @@ func TestMCPEndpointIsMounted(t *testing.T) {
 
 	result, err := session.CallTool(context.Background(), &mcpsdk.CallToolParams{
 		Name:      "get_account",
-		Arguments: map[string]any{"account_id": 1, "org_id": "org"},
+		Arguments: map[string]any{"account_id": "00000000-0000-4000-8000-000000000001", "org_id": "org"},
 	})
 	require.NoError(t, err)
 	assert.False(t, result.IsError)
@@ -61,7 +61,7 @@ type fakeUseCase struct {
 	err     error
 }
 
-func (f *fakeUseCase) GetAccount(ctx context.Context, accountID int64, orgID string) (domain.Account, error) {
+func (f *fakeUseCase) GetAccount(ctx context.Context, accountID string, orgID string) (domain.Account, error) {
 	if f.err != nil {
 		return domain.Account{}, f.err
 	}
@@ -72,11 +72,11 @@ func (f *fakeUseCase) CreateNewAccount(ctx context.Context, a domain.Account) (d
 	return domain.Account{}, nil
 }
 
-func (f *fakeUseCase) UpdateAccountLimits(ctx context.Context, accountID int64, orgID string, limits map[string]decimal.Decimal) (domain.Account, error) {
+func (f *fakeUseCase) UpdateAccountLimits(ctx context.Context, accountID string, orgID string, limits map[string]decimal.Decimal) (domain.Account, error) {
 	return domain.Account{}, nil
 }
 
-func (f *fakeUseCase) UpdateAccountStatus(ctx context.Context, accountID int64, orgID string, status domain.Status) (domain.Account, error) {
+func (f *fakeUseCase) UpdateAccountStatus(ctx context.Context, accountID string, orgID string, status domain.Status) (domain.Account, error) {
 	return domain.Account{}, nil
 }
 

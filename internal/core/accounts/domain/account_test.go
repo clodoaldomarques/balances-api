@@ -476,7 +476,7 @@ func TestAccount_ChangeBalances(t *testing.T) {
 
 func buildAccount() Account {
 	return Account{
-		AccountID: int64(23052013),
+		AccountID: "00000000-0000-4000-8000-000000000001",
 		OrgID:     "TN-12345678",
 		ProgramID: 401,
 		Limits: map[string]decimal.Decimal{

@@ -22,14 +22,14 @@ var (
 func TestServiceWithInMemoryPorts(t *testing.T) {
 	t.Run("retrieves account without emitting events", func(t *testing.T) {
 		repo := newInMemoryRepository()
-		repo.accounts[accountKey(23052013, "TN-12345678")] = buildAccount()
+		repo.accounts[accountKey("00000000-0000-4000-8000-000000000001", "TN-12345678")] = buildAccount()
 		pub := newInMemoryPublisher()
 		uc := NewService(repo, pub)
 
-		account, err := uc.GetAccount(context.Background(), 23052013, "TN-12345678")
+		account, err := uc.GetAccount(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-12345678")
 
 		require.NoError(t, err)
-		assert.Equal(t, int64(23052013), account.AccountID)
+		assert.Equal(t, "00000000-0000-4000-8000-000000000001", account.AccountID)
 		assert.Empty(t, pub.events)
 	})
 
@@ -41,18 +41,18 @@ func TestServiceWithInMemoryPorts(t *testing.T) {
 		account, err := uc.CreateNewAccount(context.Background(), buildAccount())
 
 		require.NoError(t, err)
-		assert.Equal(t, int64(23052013), account.AccountID)
+		assert.Equal(t, "00000000-0000-4000-8000-000000000001", account.AccountID)
 		require.Len(t, pub.events, 1)
 		assert.Equal(t, string(domain.CREATE_ACCOUNT), pub.events[0].EventType())
 	})
 
 	t.Run("updates limits and emits event", func(t *testing.T) {
 		repo := newInMemoryRepository()
-		repo.accounts[accountKey(23052013, "TN-12345678")] = buildAccount()
+		repo.accounts[accountKey("00000000-0000-4000-8000-000000000001", "TN-12345678")] = buildAccount()
 		pub := newInMemoryPublisher()
 		uc := NewService(repo, pub)
 
-		account, err := uc.UpdateAccountLimits(context.Background(), 23052013, "TN-12345678", map[string]decimal.Decimal{
+		account, err := uc.UpdateAccountLimits(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-12345678", map[string]decimal.Decimal{
 			domain.MaxLimit: decimal.NewFromInt(150),
 		})
 
@@ -65,11 +65,11 @@ func TestServiceWithInMemoryPorts(t *testing.T) {
 
 	t.Run("updates status and emits event", func(t *testing.T) {
 		repo := newInMemoryRepository()
-		repo.accounts[accountKey(23052013, "TN-12345678")] = buildAccount()
+		repo.accounts[accountKey("00000000-0000-4000-8000-000000000001", "TN-12345678")] = buildAccount()
 		pub := newInMemoryPublisher()
 		uc := NewService(repo, pub)
 
-		account, err := uc.UpdateAccountStatus(context.Background(), 23052013, "TN-12345678", domain.Inative)
+		account, err := uc.UpdateAccountStatus(context.Background(), "00000000-0000-4000-8000-000000000001", "TN-12345678", domain.Inative)
 
 		require.NoError(t, err)
 		assert.Equal(t, domain.Inative, account.Status)
@@ -79,13 +79,13 @@ func TestServiceWithInMemoryPorts(t *testing.T) {
 
 	t.Run("processes entry and emits event", func(t *testing.T) {
 		repo := newInMemoryRepository()
-		repo.accounts[accountKey(23052013, "TN-12345678")] = buildAccount()
+		repo.accounts[accountKey("00000000-0000-4000-8000-000000000001", "TN-12345678")] = buildAccount()
 		pub := newInMemoryPublisher()
 		uc := NewService(repo, pub)
 		entry := domain.Entry{
 			CorrelationID:  "tracked-entry",
 			ProcessingCode: "101",
-			AccountID:      23052013,
+			AccountID:      "00000000-0000-4000-8000-000000000001",
 			OrgID:          "TN-12345678",
 			Impacts: []domain.Impact{{
 				Balance:   domain.Available,
@@ -149,7 +149,7 @@ func (r *inMemoryRepository) UpdateExistingAccount(ctx context.Context, a domain
 	return nil
 }
 
-func (r *inMemoryRepository) RetrieveAccountByID(ctx context.Context, accountID int64, orgID string) (domain.Account, error) {
+func (r *inMemoryRepository) RetrieveAccountByID(ctx context.Context, accountID string, orgID string) (domain.Account, error) {
 	if r.err != nil {
 		return domain.Account{}, r.err
 	}
@@ -182,6 +182,6 @@ func (p *inMemoryPublisher) Emit(ctx context.Context, e domain.Event) error {
 	return nil
 }
 
-func accountKey(accountID int64, orgID string) string {
-	return fmt.Sprintf("%d/%s", accountID, orgID)
+func accountKey(accountID string, orgID string) string {
+	return fmt.Sprintf("%s/%s", accountID, orgID)
 }

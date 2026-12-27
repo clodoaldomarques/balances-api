@@ -1,8 +1,12 @@
 # Plataforma e Composição — `balances-api`
 
-**Versão**: 1.0 | **Atualizado em**: 2026-11-22
+**Versão**: 1.1 | **Atualizado em**: 2026-12-27
 
-Este documento descreve a plataforma após a spec `005-hexagonal-adapters`. A regra de dependência está registrada em [`specs/constitution.md`](specs/constitution.md).
+Este documento descreve a plataforma após a spec `005-hexagonal-adapters`, atualizada pela spec `006-account-id-uuid-breaking`. A regra de dependência está registrada em [`specs/constitution.md`](specs/constitution.md).
+
+## Contrato e schema de `account_id`
+
+O contrato HTTP (`api/openapi.yaml`, versão `4.0.0`), MCP e os eventos SNS usam `account_id` como string UUID canônico (`8-4-4-4-12`, case-insensitive na entrada, minúsculo na saída/armazenamento e UUID nulo rejeitado). O schema MySQL local (`scripts/sql/init.sql`, ConfigMap e `scripts/sql/ddl_create_database.sql`) usa `account_id VARCHAR(36)` em `accounts`, `entries` e `daily_balances`, com seed `00000000-0000-4000-8000-000000000001` / `org-1`; não há migration para dados numéricos antigos e os volumes locais devem ser recriados.
 
 ## Composição raiz
 

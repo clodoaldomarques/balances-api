@@ -2,11 +2,11 @@
 # Smoke test do servidor MCP da balances-api usando apenas curl + jq.
 # Requer a stack no ar (`make up`). Uso:
 #   ./scripts/mcp-smoke-test.sh
-#   MCP_URL=http://outro-host:5002/mcp ACCOUNT_ID=1 ORG_ID=org-1 ./scripts/mcp-smoke-test.sh
+#   MCP_URL=http://outro-host:5002/mcp ACCOUNT_ID=00000000-0000-4000-8000-000000000001 ORG_ID=org-1 ./scripts/mcp-smoke-test.sh
 set -euo pipefail
 
 MCP_URL="${MCP_URL:-http://localhost:5002/mcp}"
-ACCOUNT_ID="${ACCOUNT_ID:-1}"
+ACCOUNT_ID="${ACCOUNT_ID:-00000000-0000-4000-8000-000000000001}"
 ORG_ID="${ORG_ID:-org-1}"
 
 for bin in curl jq; do
@@ -39,7 +39,7 @@ jq -e '.result.tools[] | select(.name == "get_account" and .annotations.readOnly
 echo "   get_account presente e marcada como read-only"
 
 echo "-- tools/call get_account($ACCOUNT_ID, $ORG_ID)"
-call="$(rpc "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"get_account\",\"arguments\":{\"account_id\":$ACCOUNT_ID,\"org_id\":\"$ORG_ID\"}}}")"
+call="$(rpc "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"get_account\",\"arguments\":{\"account_id\":\"$ACCOUNT_ID\",\"org_id\":\"$ORG_ID\"}}}")"
 jq -e '.result.isError != true' <<<"$call" >/dev/null || fail "chamada retornou erro: $(jq -c '.result.content' <<<"$call")"
 account="$(jq -r '.result.content[0].text' <<<"$call")"
 [ "$(jq -r '.account_id' <<<"$account")" = "$ACCOUNT_ID" ] || fail "account_id divergente: $account"

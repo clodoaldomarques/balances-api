@@ -12,6 +12,6 @@ import (
 type DailyBalanceRepository interface {
 	// RetrieveLastBalanceBefore returns the most recent balance strictly before
 	// date. The boolean is false when the account has no earlier balance.
-	RetrieveLastBalanceBefore(ctx context.Context, accountID int64, orgID string, date time.Time) (domain.Balance, bool, error)
-	RetrieveBalanceByPeriod(ctx context.Context, accountID int64, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error)
+	RetrieveLastBalanceBefore(ctx context.Context, accountID string, orgID string, date time.Time) (domain.Balance, bool, error)
+	RetrieveBalanceByPeriod(ctx context.Context, accountID string, orgID string, initialDate, finalDate time.Time) ([]domain.Balance, error)
 }

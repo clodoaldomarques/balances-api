@@ -108,7 +108,7 @@ See [`docs/mcp.md`](docs/mcp.md) for the tool contract, testing instructions and
 The service serves `GET /v1/balances/daily` over the `daily_balances` read model projected by `balances-worker`:
 
 ```http
-GET /balances-api/v1/balances/daily?account_id=1234&from=2024-12-01&to=2024-12-05
+GET /balances-api/v1/balances/daily?account_id=00000000-0000-4000-8000-000000000001&from=2024-12-01&to=2024-12-05
 Authorization: Bearer <jwt>
 ```
 
@@ -187,7 +187,7 @@ The local environment can therefore reproduce important parts of the distributed
 
 The application uses MySQL for persistence.
 
-The current schema lives in `scripts/sql/init.sql` (Docker init and Kubernetes ConfigMap), and incremental changes are kept as versioned SQL files under `scripts/sql/migrations/`. There is no migration tool wired into the application lifecycle; apply the migration scripts to an existing database when upgrading across releases.
+The current schema lives in `scripts/sql/init.sql` (Docker init and Kubernetes ConfigMap), with `account_id VARCHAR(36)` in `accounts`, `entries` and `daily_balances`. Incremental changes are kept as versioned SQL files under `scripts/sql/migrations/`; the `account_id` UUID breaking change (release `v4.0.0`) is delivered directly in the local schema and reference DDL (`scripts/sql/ddl_create_database.sql`) without a new migration, so local volumes must be recreated. There is no migration tool wired into the application lifecycle for the historical scripts; apply them explicitly when upgrading an existing database across those older releases.
 
 ## Database Migrations
 
@@ -344,7 +344,7 @@ This starts MySQL, LocalStack (SNS + SQS), the OpenTelemetry collector, Zipkin a
 
 The Compose stack does not include a gateway. The authenticated entry point is the Kong instance from [`infra-local`](../infra-local/minikube/kong), which validates the JWT and injects the trusted `x-tenant` header. Calling the service directly is meant for local debugging only; send `x-tenant` explicitly. The API still validates that header and rejects cross-tenant access (defense in depth).
 
-The MySQL init script (`scripts/sql/init.sql`) creates the schema and seeds account `1` / org `org-1`, which can be used to exercise the MCP `get_account` tool. LocalStack resources are created by `scripts/docker/localstack/init.sh` through the `ready.d` hook, so Docker mode does not need Terraform.
+The MySQL init script (`scripts/sql/init.sql`) creates the schema with `account_id VARCHAR(36)` and seeds account `00000000-0000-4000-8000-000000000001` / org `org-1`, which can be used to exercise the MCP `get_account` tool. Local volumes from previous numeric schemas must be recreated (for example with `make down` before `make up`); no data migration is provided. LocalStack resources are created by `scripts/docker/localstack/init.sh` through the `ready.d` hook, so Docker mode does not need Terraform.
 
 Use `make down` to stop everything and delete the LocalStack/MySQL volumes. `make run` runs the application on the host against the services exposed on `localhost`.
 
@@ -456,7 +456,7 @@ This project demonstrates practical experience with:
 
 ## Versioning
 
-This repository follows Semantic Versioning. Releases are cut with `v*` tags; tag pushes build and publish the image `clodoaldomarques/balances-api:<version>`, while `main` publishes `latest`. The current release is `v3.0.0`, which moves `program_id` to accounts, renames entry `tracking_id` to `correlation_id` and propagates account-derived `program_id` in `process_entry` events; the OpenAPI contract uses the same version.
+This repository follows Semantic Versioning. Releases are cut with `v*` tags; tag pushes build and publish the image `clodoaldomarques/balances-api:<version>`, while `main` publishes `latest`. The current release is `v4.0.0`, which migrates `account_id` from numeric to a canonical UUID string across accounts, entries, daily balances, events and MCP (seed `00000000-0000-4000-8000-000000000001` / `org-1`); the OpenAPI contract uses the same version (`4.0.0`).
 
 ## Design Decisions
 
